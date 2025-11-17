@@ -6,6 +6,7 @@ add_subdirectory(JUCE)
 juce_add_gui_app(FileOrganiser
     PRODUCT_NAME "FileOrganiser"
 )
+juce_generate_juce_header(FileOrganiser)
 
 target_sources(FileOrganiser PRIVATE
     src/main.cpp
@@ -13,10 +14,23 @@ target_sources(FileOrganiser PRIVATE
     src/FileHandler.h
 )
 
+target_link_libraries(FileOrganiser PRIVATE Exiv2::exiv2)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTK3 REQUIRED IMPORTED_TARGET gtk+-3.0)
 pkg_check_modules(CURL  REQUIRED IMPORTED_TARGET libcurl)
 pkg_check_modules(WEBKIT2GTK REQUIRED webkit2gtk-4.0)
+
+find_package(Exiv2 QUIET CONFIG)     # looks for Exiv2Config.cmake
+
+if (NOT TARGET Exiv2::exiv2)
+  # Fall back to pkg-config (works great on Fedora/Bazzite)
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(EXIV2 REQUIRED IMPORTED_TARGET exiv2)
+
+  # Create a compatible alias so the rest of the CMake stays the same
+  add_library(Exiv2::exiv2 INTERFACE IMPORTED)
+  target_link_libraries(Exiv2::exiv2 INTERFACE PkgConfig::EXIV2)
+endif()
 
 target_include_directories(FileOrganiser PRIVATE
     ${GTK3_INCLUDE_DIRS}
@@ -37,6 +51,7 @@ target_compile_options(FileOrganiser PRIVATE
 )
 
 target_link_libraries(FileOrganiser PRIVATE
+    Exiv2::exiv2
     ${GTK3_LIBRARIES}
     ${CURL_LIBRARIES}
     ${WEBKIT2GTK_LIBRARIES}

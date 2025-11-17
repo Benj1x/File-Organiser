@@ -1,6 +1,7 @@
 distrobox create -n juce-dev -i fedora:latest
 distrobox enter juce-dev
 
+In distrobox:
 sudo dnf -y install \
   gcc-c++ cmake git ninja-build pkgconfig \
   alsa-lib-devel freetype-devel \
@@ -8,7 +9,20 @@ sudo dnf -y install \
   libX11-devel libXext-devel libXrandr-devel libXinerama-devel \
   libXcursor-devel libXcomposite-devel mesa-libGL-devel \
   gtk3-devel webkit2gtk3-devel \
-  libatomic
+  libatomic expat-devel inih-devel inih-cpp exiv2-devel
+
+
+download exiv2 (probably changing this)
+https://exiv2.org/download.html
+install exiv2 (check the readme provided in the download if needed)
+cd /path/to/exiv                     
+mkdir build && cd build
+cmake -DCMAKE_BUILD_TYPE=Release ..
+cmake --build .
+ctest --verbose
+cmake --install .
+
+
 
 In the distrobox:
 to build:

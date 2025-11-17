@@ -1,6 +1,7 @@
 #include <iostream>
 #include <ctime>
 #include <fstream>
+#include <exiv2/exiv2.hpp>
 #include "FileHandler.h"
 
 using namespace std;
