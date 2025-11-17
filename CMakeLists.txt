@@ -2,6 +2,10 @@ cmake_minimum_required(VERSION 3.16)
 
 project(FileOrganiser VERSION 1.0.0)
 
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# ---- JUCE app target ----
 add_subdirectory(JUCE)
 juce_add_gui_app(FileOrganiser
     PRODUCT_NAME "FileOrganiser"
@@ -14,47 +18,38 @@ target_sources(FileOrganiser PRIVATE
     src/FileHandler.h
 )
 
-target_link_libraries(FileOrganiser PRIVATE Exiv2::exiv2)
+# ---- Exiv2 (modern first, fallback to pkg-config) ----
+find_package(Exiv2 QUIET CONFIG)
+
+if(NOT Exiv2_FOUND)
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(EXIV2 REQUIRED exiv2)
+endif()
+
+if(Exiv2_FOUND)
+  if(TARGET Exiv2::exiv2)
+    target_link_libraries(FileOrganiser PRIVATE Exiv2::exiv2)
+  elseif(TARGET Exiv2::exiv2lib)
+    target_link_libraries(FileOrganiser PRIVATE Exiv2::exiv2lib)
+  else()
+    message(FATAL_ERROR "Exiv2 found, but expected imported target missing.")
+  endif()
+else()
+  target_include_directories(FileOrganiser PRIVATE ${EXIV2_INCLUDE_DIRS})
+  target_link_libraries(FileOrganiser PRIVATE ${EXIV2_LIBRARIES})
+endif()
+
+# ---- GTK/WebKit/CURL via pkg-config (for JUCE WebBrowserComponent, etc.) ----
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTK3 REQUIRED IMPORTED_TARGET gtk+-3.0)
 pkg_check_modules(CURL  REQUIRED IMPORTED_TARGET libcurl)
-pkg_check_modules(WEBKIT2GTK REQUIRED webkit2gtk-4.0)
+pkg_check_modules(WEBKIT2GTK REQUIRED IMPORTED_TARGET webkit2gtk-4.0)
 
-find_package(Exiv2 QUIET CONFIG)     # looks for Exiv2Config.cmake
-
-if (NOT TARGET Exiv2::exiv2)
-  # Fall back to pkg-config (works great on Fedora/Bazzite)
-  find_package(PkgConfig REQUIRED)
-  pkg_check_modules(EXIV2 REQUIRED IMPORTED_TARGET exiv2)
-
-  # Create a compatible alias so the rest of the CMake stays the same
-  add_library(Exiv2::exiv2 INTERFACE IMPORTED)
-  target_link_libraries(Exiv2::exiv2 INTERFACE PkgConfig::EXIV2)
-endif()
-
-target_include_directories(FileOrganiser PRIVATE
-    ${GTK3_INCLUDE_DIRS}
-    ${CURL_INCLUDE_DIRS}
-    ${WEBKIT2GTK_INCLUDE_DIRS}
-)
-
-target_link_directories(FileOrganiser PRIVATE
-    ${GTK3_LIBRARY_DIRS}
-    ${CURL_LIBRARY_DIRS}
-    ${WEBKIT2GTK_LIBRARY_DIRS}
-)
-
-target_compile_options(FileOrganiser PRIVATE
-    ${GTK3_CFLAGS_OTHER}
-    ${CURL_CFLAGS_OTHER}
-    ${WEBKIT2GTK_CFLAGS_OTHER}
-)
-
+# Link imported targets (this carries include dirs & libs automatically)
 target_link_libraries(FileOrganiser PRIVATE
-    Exiv2::exiv2
-    ${GTK3_LIBRARIES}
-    ${CURL_LIBRARIES}
-    ${WEBKIT2GTK_LIBRARIES}
+    PkgConfig::GTK3
+    PkgConfig::CURL
+    PkgConfig::WEBKIT2GTK
     juce::juce_gui_extra
     juce::juce_gui_basics
     juce::juce_graphics
