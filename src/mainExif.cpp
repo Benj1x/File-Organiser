@@ -1,4 +1,3 @@
-// In src/main.cpp (or your JUCE Application .cpp)
 #include <exiv2/exiv2.hpp>
 #include <juce_gui_extra/juce_gui_extra.h>
 
@@ -11,19 +10,18 @@ public:
 
     void initialise (const juce::String& commandLine) override
 {
-    juce::StringArray args;
-    args.addTokens(commandLine, /* preserveQuotedStrings */ true);
-    args.trim(); args.removeEmptyStrings();
+    //juce::StringArray args;
+    //args.addTokens(commandLine, /* preserveQuotedStrings */ true);
+    //args.trim(); args.removeEmptyStrings();
 
-    if (args.isEmpty())
-    {
-        juce::Logger::writeToLog("Usage: FileOrganiser <image-path>");
-        return;
-    }
+    // if (args.isEmpty())
+    // {
+    //     juce::Logger::writeToLog("Usage: FileOrganiser <image-path>");
+    //     return;
+    // }
 
-    juce::String path = args[0];
+    // juce::String path = args[0];
     dumpExif(path);
-    // quit(); // if you only want CLI behaviour
 }
 
 
@@ -62,5 +60,4 @@ public:
     void anotherInstanceStarted(const juce::String &) override {}
 };
 
-// This macro stays as-is:
 START_JUCE_APPLICATION(FileOrganiserApplication)

@@ -9,10 +9,18 @@ sudo dnf -y install \
   libX11-devel libXext-devel libXrandr-devel libXinerama-devel \
   libXcursor-devel libXcomposite-devel mesa-libGL-devel \
   gtk3-devel webkit2gtk3-devel \
-  libatomic expat-devel inih-devel inih-cpp exiv2-devel
+  libatomic expat-devel inih-devel inih-cpp exiv2-devel 
+
+sudo dnf install \
+  libavformat-free-devel \
+  libavcodec-free-devel \
+  libavutil-free-devel \
+  libswscale-free-devel
+
 
 install exiv2 (done if DNF command above were used)                 
 
+(If thumbnails are added we also do: sudo dnf install libswscale-devel )
 
 In the distrobox:
 to build:
