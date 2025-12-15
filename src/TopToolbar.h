@@ -11,16 +11,29 @@
 
 #include <JuceHeader.h>
 #include "ColoursPalette.h"
+#include "BorderlessLookAndFeel.cpp"
 
 class TopToolbar : public juce::Component
 {
 public:
+    std::function<void(const juce::String&)> onNavigate;
+
     TopToolbar();
+    ~TopToolbar() override
+    {
+            bread.setLookAndFeel(nullptr);
+    }
     void resized() override;
 
+protected:
+
 private:
+    void updateCrumbs(juce::String path);
+    void getSubStrings(juce::juce_wchar ctlf, juce::String text);
+    juce::TextButton bread;
     juce::Label breadcrumbLabel;
     juce::TextEditor searchField;
     juce::ComboBox sortBox;
     juce::TextButton gridButton {"Grid"}, listButton {"List"};
+    BorderlessLookAndFeel borderlessLAF;
 };

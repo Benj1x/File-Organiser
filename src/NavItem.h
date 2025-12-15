@@ -12,14 +12,20 @@
 
 #include <JuceHeader.h>
 #include "ColoursPalette.h"
+#include "BorderlessLookAndFeel.cpp"
 
 class NavItem : public juce::Component
 {
 public:
     // Constructs a NavItem with the given text label and optional count. A
     // negative count disables the badge.
-    NavItem (const juce::String& labelText, int count = -1);
-
+    NavItem (const juce::String& labelText, std::function<void()> onClickAction);
+    
+    ~NavItem() override
+    {
+            temp.setLookAndFeel(nullptr);
+    }
+    
     // Marks this item as selected or unselected. Causes a repaint.
     void setSelected (bool shouldBeSelected);
 
@@ -34,6 +40,10 @@ public:
     // Public members used for convenience when adding NavItem objects to
     // arrays; storing these in the header simplifies creation.
     juce::String label;
-    int itemCount;
     bool isSelected { false };
+    File dir;
+    std::function<void()> callback;
+private:
+    juce::TextButton temp;
+    BorderlessLookAndFeel borderlessLAF;
 };

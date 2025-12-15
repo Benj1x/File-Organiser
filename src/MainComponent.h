@@ -5,12 +5,14 @@
 */
 
 #pragma once
-
+#include <juce_gui_extra/juce_gui_extra.h>
 #include <JuceHeader.h>
 #include "ColoursPalette.h"
 #include "NavItem.h"
 #include "FileCard.h"
 #include "TopToolbar.h"
+#include "DetailsPanel.h"
+#include <stdio.h>
 
 class MainComponent : public juce::Component
 {
@@ -20,6 +22,7 @@ public:
     void paint (juce::Graphics& g) override;
     void paintOverChildren (juce::Graphics& g) override;
     void resized() override;
+    void reloadUI(juce::OwnedArray<FileCard>& fileCards);
 
 private:
 
@@ -47,4 +50,7 @@ private:
     juce::OwnedArray<NavItem> libraryComponents;
     juce::OwnedArray<FileCard> fileCards;
     juce::OwnedArray<LabelInfo> sidebarLabels;
+    juce::SidePanel detailsPanel { "Details", 360, false }; // slides from right
+    std::unique_ptr<DetailsPanelComponent> details;        // keep a handle if you need it
+
 };

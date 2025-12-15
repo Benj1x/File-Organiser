@@ -25,12 +25,20 @@ target_sources(FileOrganiser PRIVATE
     src/NavItem.h
     src/TopToolbar.cpp
     src/TopToolbar.h
-    #src/FileHandler.cpp
-    #src/FileHandler.h
+    src/FileHandler.cpp
+    src/FileHandler.h
+    src/BorderlessLookAndFeel.cpp
     #src/ffmpegtest.cpp
     #src/ffmpeg_meta.cpp
     #src/ffmpeg_meta.h
 )
+
+juce_add_binary_data(Assets
+    SOURCES
+        assets/folder.svg
+)
+
+target_link_libraries(FileOrganiser PRIVATE Assets)
 
 # ---- Exiv2 ----
 find_package(Exiv2 QUIET CONFIG)

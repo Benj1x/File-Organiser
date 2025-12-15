@@ -8,6 +8,7 @@
 
 #include <JuceHeader.h>
 #include "MainComponent.h"
+#include "ColoursPalette.h"
 
 //==============================================================================
 class FileorganiserApplication  : public juce::JUCEApplication
@@ -46,10 +47,12 @@ public:
     public:
         MainWindow (juce::String name)
             : DocumentWindow (name,
-                              juce::Desktop::getInstance().getDefaultLookAndFeel()
-                                                          .findColour (juce::ResizableWindow::backgroundColourId),
+                              ColoursPalette::background,
                               DocumentWindow::allButtons)
         {
+            juce::Desktop::getInstance().getDefaultLookAndFeel()
+            .setColour (juce::ResizableWindow::backgroundColourId,
+                        ColoursPalette::background);
             setUsingNativeTitleBar (true);
             setContentOwned (new MainComponent(), true);
 

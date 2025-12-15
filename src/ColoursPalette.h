@@ -16,7 +16,9 @@ namespace ColoursPalette
     static const juce::Colour cardBackground      = juce::Colour (0xFF1A0D37);
     static const juce::Colour highlight           = juce::Colour (0xFF7B33FF); // purple accent
     static const juce::Colour textMain            = juce::Colour (0xFFE5E5E5);
+    static const juce::Colour hintText            = juce::Colour (0xFFb7b7b7);
     static const juce::Colour textSecondary       = juce::Colour (0xFF9B8CB3);
     static const juce::Colour searchBoxBackground = juce::Colour (0xFF211241);
     static const juce::Colour searchBoxOutline    = juce::Colour (0xFF2D1C5A);
+    static const juce::Colour transparent         = juce::Colour::fromHSV (0.0f, 0.5f, 0.3f, 0.0f); // alpha
 }
