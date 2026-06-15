@@ -10,8 +10,8 @@
 #include "ColoursPalette.h"
 #include "NavItem.h"
 #include "FileCard.h"
-#include "TopToolbar.h"
 #include "DetailsPanel.h"
+#include "TopToolbar.h"
 #include <stdio.h>
 
 class MainComponent : public juce::Component
@@ -25,7 +25,7 @@ public:
     void reloadUI(juce::OwnedArray<FileCard>& fileCards);
 
 private:
-
+    void setDirectory(const juce::File& dir);
     void createNavComponents (const juce::OwnedArray<NavItem>& items, juce::OwnedArray<NavItem>& components);
     juce::Rectangle<int> getSidebarBounds() const;
     juce::Rectangle<int> getToolbarBounds() const;
@@ -50,7 +50,6 @@ private:
     juce::OwnedArray<NavItem> libraryComponents;
     juce::OwnedArray<FileCard> fileCards;
     juce::OwnedArray<LabelInfo> sidebarLabels;
+    DetailsPanelComponent* details = nullptr;
     juce::SidePanel detailsPanel { "Details", 360, false }; // slides from right
-    std::unique_ptr<DetailsPanelComponent> details;        // keep a handle if you need it
-
 };

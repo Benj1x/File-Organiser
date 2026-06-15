@@ -20,5 +20,7 @@ namespace ColoursPalette
     static const juce::Colour textSecondary       = juce::Colour (0xFF9B8CB3);
     static const juce::Colour searchBoxBackground = juce::Colour (0xFF211241);
     static const juce::Colour searchBoxOutline    = juce::Colour (0xFF2D1C5A);
-    static const juce::Colour transparent         = juce::Colour::fromHSV (0.0f, 0.5f, 0.3f, 0.0f); // alpha
+    static const juce::Colour transparent         = juce::Colour::fromHSV(0.0f, 0.5f, 0.3f, 0.0f); // alpha
+    static const juce::Colour tagColour           = juce::Colour(42, 30, 74); //This was supposed to be juce::Colour(41, 29, 74), but juce seems to have an issue?
+    static const juce::Colour tagAddColour        = juce::Colour::fromRGBA(210, 199, 230, 64);
 }

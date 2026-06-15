@@ -38,7 +38,7 @@ void revealFileOs(std::string path) {
 void loadFiles(juce::File test, juce::OwnedArray<FileCard>& fileCards){
     juce::Array<juce::Image> files;
         std::cout << "Called " << test.getFullPathName().toStdString() << std::endl;
-    fileCards.clear();
+
     std::string path = juce::File::getSpecialLocation(juce::File::userPicturesDirectory).getFileName().toStdString();
 
     path = test.getFullPathName().toStdString();

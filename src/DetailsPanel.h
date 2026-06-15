@@ -2,52 +2,17 @@
     DetailsPanelComponent.h
 
     This component implements a file details panel similar to the one shown in the
-    Figma prototype from affix‑palm‑91123235.figma.site. It uses core JUCE GUI
-    classes to arrange an image preview, file name, action buttons, tag chips
-    and various metadata sections. Colours and spacing have been chosen to
-    approximate the dark theme and purple accent seen in the prototype.
-
-    To integrate this into a JUCE application, simply include this header and
-    add an instance of DetailsPanelComponent as a child of your main component.
+    It cotains image preview, file name, action buttons, tags
+    and metadata sections.
 */
 
 #pragma once
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "FileHandler.h"
-
-class TagComponent : public juce::Component
-{
-public:
-    TagComponent(const juce::String& tagText, bool addButton = false)
-        : text(tagText), isAddButton(addButton){}
-
-    void paint(juce::Graphics& g) override
-    {
-        const auto bounds = getLocalBounds().toFloat();
-        // Draw rounded background
-        if (isAddButton)
-        {
-            g.setColour(juce::Colour(0x40D2C7E6)); // semi‑transparent border for add
-            g.drawRoundedRectangle(bounds.reduced(0.5f), 6.0f, 1.0f);
-        }
-        else
-        {
-            g.setColour(juce::Colour(0xFF2A1E4A)); // chip background
-            g.fillRoundedRectangle(bounds, 6.0f);
-        }
-        // Draw text
-        g.setColour(isAddButton ? juce::Colour(0xFFD2C7E6) : juce::Colour(0xFFD2C7E6));
-        g.setFont(13.0f);
-        g.drawFittedText(text, getLocalBounds().reduced(4), juce::Justification::centred, 1);
-    }
-
-    void resized() override {}
-
-private:
-    juce::String text;
-    bool isAddButton;
-};
+#include "TagComponents.h"
+#include "ColoursPalette.h"
+#include "mainExif.h"
 
 class DetailsPanelComponent : public juce::Component
 {
@@ -77,20 +42,22 @@ public:
         openButton.setColour(juce::TextButton::buttonColourId, primaryColour);
         openButton.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
         openButton.setMouseCursor(juce::MouseCursor::PointingHandCursor);
-        openButton.onClick = [this](){
+        openButton.onClick = [this]()
+        {
             openFileOs(locationLabel.getText().toStdString());
         };
-        //This is also an option
-    //     juce::File file(path);
-    //     if (file.existsAsFile())
-    //     file.startAsProcess();
+        // This is also an option
+        //     juce::File file(path);
+        //     if (file.existsAsFile())
+        //     file.startAsProcess();
         addAndMakeVisible(openButton);
 
         revealButton.setButtonText("Reveal");
         revealButton.setColour(juce::TextButton::buttonColourId, juce::Colours::transparentBlack);
         revealButton.setColour(juce::TextButton::textColourOffId, primaryColour);
         revealButton.setColour(juce::TextButton::buttonOnColourId, primaryColour.darker(0.1f));
-        revealButton.onClick = [this](){
+        revealButton.onClick = [this]()
+        {
             revealFileOs(locationLabel.getText().toStdString());
         };
         addAndMakeVisible(revealButton);
@@ -117,11 +84,8 @@ public:
         addAndMakeVisible(exifTitle);
 
         // Tags
-        tagNature = std::make_unique<TagComponent>("Nature");
-        tagPhoto = std::make_unique<TagComponent>("Photography");
         tagAdd = std::make_unique<TagComponent>("+ Add", true);
-        addAndMakeVisible(*tagNature);
-        addAndMakeVisible(*tagPhoto);
+        // tagAdd->onClick()
         addAndMakeVisible(*tagAdd);
 
         // General info labels
@@ -132,11 +96,12 @@ public:
 
         // Image properties
         setupInfoLabel(dimensionsLabel, "0000 x 0000");
-        setupInfoLabel(colorProfileLabel, "What's a profile");
+        setupInfoLabel(colorProfileLabel, "");
+        setupInfoLabel(softwareLabel, "");
 
         // EXIF data
         setupInfoLabel(cameraLabel, "Nokia 3310");
-        setupInfoLabel(lensLabel, "bober");
+        // setupInfoLabel(lensLabel, "bober");
         setupInfoLabel(isoLabel, "000");
         setupInfoLabel(shutterLabel, "0/000");
         setupInfoLabel(apertureLabel, "x/0");
@@ -150,6 +115,7 @@ public:
 
         addAndMakeVisible(dimensionsLabel);
         addAndMakeVisible(colorProfileLabel);
+        addAndMakeVisible(softwareLabel);
 
         addAndMakeVisible(cameraLabel);
         addAndMakeVisible(lensLabel);
@@ -162,15 +128,85 @@ public:
         // background colour id, so we store this and paint it in paint().
         backgroundColour = juce::Colour(0xFF0E0820);
     }
-    void setInfo(juce::String path, juce::String name, juce::Image image, juce::String resolution, juce::String created, juce::String edited, juce::String filesize){
+
+    void setInfo(juce::String path, juce::String name, juce::Image image, juce::String resolution, juce::String created, juce::String edited, juce::String filesize)
+    {
         fileNameLabel.setText(name, juce::dontSendNotification);
+        ExifData exif;
+        // juce::Array<juce::String> tags;
+        auto [software, colorProfile, camera, iso, shutter, aperature, focal, tags] = exif.dumpExif(path);
+
+        for (const auto &tag : tags)
+        {
+            tTags.add(new TagComponent(tag, false));
+            addAndMakeVisible(tTags.getLast());
+            auto *btn = tTags.getLast(); // keep the pointer once
+
+            btn->onClick = [this, path, btn]()
+            {
+                removeComp(path, btn);
+            };
+        }
         setupInfoLabel(dimensionsLabel, resolution);
         setupInfoLabel(createdLabel, created);
         setupInfoLabel(modifiedLabel, edited);
         setupInfoLabel(locationLabel, path);
         setupInfoLabel(sizeLabel, filesize);
+        setupInfoLabel(softwareLabel, "Software: " + software);
+        setupInfoLabel(colorProfileLabel, "Color profile: " + colorProfile);
+        setupInfoLabel(cameraLabel, "Camera: " + camera);
+        // setupInfoLabel(lensLabel, );
+        setupInfoLabel(isoLabel, "ISO speed: " + iso);
+        setupInfoLabel(shutterLabel, "Shutter speed: " + shutter);
+        setupInfoLabel(apertureLabel, "Aperature value: " + aperature);
+        setupInfoLabel(focalLabel, "Focal length: " + focal);
         preview.setImage(image);
-        //previewImage
+        // previewImage
+    }
+
+    void removeComp(juce::String path, TagComponent *tag)
+    {
+        ExifData exif;
+
+        if (exif.removeTag(path, tag->getTitle()))
+        {
+            tTags.remove(tTags.indexOf(tag));
+        }
+    }
+
+    void addTag()
+    {
+        // If there’s already an input field open, just focus it
+        if (tagInput)
+        {
+            tagInput->grabKeyboardFocus();
+            return;
+        }
+
+        // Create an input field. When Enter is pressed the lambda will fire.
+        tagInput = std::make_unique<TagInputComponent>([this](const juce::String &text)
+                                                       {
+        // Remove the input when finished
+        tagInput.reset();
+        if (text.isNotEmpty())
+        {
+            ExifData exif;
+            exif.writeTags(locationLabel.getText(), text);
+            // Add a new TagComponent and wire up its removal callback
+            auto* newTag = tTags.add (new TagComponent (text, false));
+            addAndMakeVisible (newTag);
+            newTag->onClick = [this, newTag]()
+            {
+                // Remove tag both visually and from EXIF via your existing removeComp
+                removeComp (locationLabel.getText(), newTag);
+            };
+        }
+        // Re‑layout the panel once a tag has been added or cancelled
+        resized(); });
+
+        addAndMakeVisible(*tagInput);
+        tagInput->grabKeyboardFocus();
+        resized(); // allocate space for the editor
     }
 
     void resized() override
@@ -180,7 +216,7 @@ public:
         // auto headerArea = area.removeFromTop(30);
         // titleLabel.setBounds(headerArea.removeFromLeft(area.proportionOfWidth(0.7f)));
         // closeButton.setBounds(headerArea);
-    
+
         // Preview image
         auto previewArea = area.removeFromTop(180);
         preview.setBounds(previewArea);
@@ -200,13 +236,26 @@ public:
         // Tags section
         tagsTitle.setBounds(area.removeFromTop(20));
         auto tagsArea = area.removeFromTop(28);
-        auto chipW = 80;
-        tagNature->setBounds(tagsArea.removeFromLeft(chipW));
-        tagsArea.removeFromLeft(6);
-        tagPhoto->setBounds(tagsArea.removeFromLeft(chipW));
-        tagsArea.removeFromLeft(6);
-        tagAdd->setBounds(tagsArea.removeFromLeft(60));
 
+        const int chipW = 80;
+        for (auto *tag : tTags)
+        {
+            tag->setBounds(tagsArea.removeFromLeft(chipW));
+            tagsArea.removeFromLeft(6);
+        }
+
+        // If we’re adding a tag, lay out the editor
+        if (tagInput)
+        {
+            const int inputW = tagInput->getPreferredWidth();
+            tagInput->setBounds(tagsArea.removeFromLeft(inputW));
+            tagsArea.removeFromLeft(6);
+        }
+
+        // Now place the add button
+        tagAdd->setBounds(tagsArea.removeFromLeft(60));
+        tagAdd->onClick = [this]
+        { addTag(); };
         area.removeFromTop(6);
 
         // General section
@@ -221,6 +270,7 @@ public:
         imagePropsTitle.setBounds(area.removeFromTop(20));
         dimensionsLabel.setBounds(area.removeFromTop(18));
         colorProfileLabel.setBounds(area.removeFromTop(18));
+        softwareLabel.setBounds(area.removeFromTop(18));
 
         area.removeFromTop(10);
         // EXIF data
@@ -234,13 +284,13 @@ public:
     }
 
     /** Optional callback for when the close button is clicked */
-    //std::function<void()> onClose;
+    // std::function<void()> onClose;
 
 private:
     // Colour used to fill the panel background. This is painted in paint().
     juce::Colour backgroundColour;
     // Helper to configure info labels
-    void setupInfoLabel(juce::Label& lbl, const juce::String& text)
+    void setupInfoLabel(juce::Label &lbl, const juce::String &text)
     {
         lbl.setText(text, juce::dontSendNotification);
         lbl.setColour(juce::Label::textColourId, juce::Colours::white);
@@ -249,23 +299,25 @@ private:
 
     // Colours
     juce::Colour primaryColour = juce::Colour(0xFF7E5BEF);
-    juce::Colour mutedColour   = juce::Colour(0xFFB5ABC9);
+    juce::Colour mutedColour = juce::Colour(0xFFB5ABC9);
 
     // GUI components
     juce::Label titleLabel;
-    //juce::TextButton closeButton;
+    // juce::TextButton closeButton;
     juce::ImageComponent preview;
     juce::Image previewImage;
     juce::Label fileNameLabel;
     juce::TextButton openButton, revealButton;
     juce::Label tagsTitle, generalTitle, imagePropsTitle, exifTitle;
-    std::unique_ptr<TagComponent> tagNature;
-    std::unique_ptr<TagComponent> tagPhoto;
+    juce::OwnedArray<TagComponent> tTags;
     std::unique_ptr<TagComponent> tagAdd;
+    std::unique_ptr<TagInputComponent> tagInput;
+
     // General labels
     juce::Label locationLabel, createdLabel, modifiedLabel, sizeLabel;
+
     // Image properties labels
-    juce::Label dimensionsLabel, colorProfileLabel;
+    juce::Label dimensionsLabel, colorProfileLabel, softwareLabel;
     // EXIF labels
     juce::Label cameraLabel, lensLabel, isoLabel, shutterLabel, apertureLabel, focalLabel;
 
@@ -274,7 +326,7 @@ private:
         doesn’t automatically fill a background, so we override paint() to
         explicitly fill with our background colour before drawing children.
     */
-    void paint(juce::Graphics& g) override
+    void paint(juce::Graphics &g) override
     {
         g.fillAll(backgroundColour);
     }

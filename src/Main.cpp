@@ -55,13 +55,9 @@ public:
                         ColoursPalette::background);
             setUsingNativeTitleBar (true);
             setContentOwned (new MainComponent(), true);
-
-           #if JUCE_IOS || JUCE_ANDROID
-            setFullScreen (true);
-           #else
+            
             setResizable (true, true);
             centreWithSize (600, 400);
-           #endif
 
             setVisible (true);
         }

@@ -12,7 +12,7 @@
 
 #include <JuceHeader.h>
 #include "ColoursPalette.h"
-#include "BorderlessLookAndFeel.cpp"
+#include "BorderlessLookAndFeel.h"
 
 class NavItem : public juce::Component
 {

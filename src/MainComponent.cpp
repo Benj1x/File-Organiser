@@ -1,86 +1,77 @@
 #include "MainComponent.h"
 #include "FileHandler.h"
-#include "TopToolbar.h"
-
+#include "mainExif.h"
+// #include "TopToolbar.h"
 
 MainComponent::MainComponent()
 {
     // ----- Sidebar data -----
     quickAccessItems.clear();
-    
-    juce::File homeDir = juce::File::getSpecialLocation(juce::File::userHomeDirectory);
-    quickAccessItems.add(new NavItem("Home", 
-        [this, homeDir] {
-            loadFiles(homeDir, fileCards);
-            if(onNavigate)
-                onNavigate(homeDir.getFullPathName());
-            reloadUI(fileCards);
-         }));
 
+    juce::File homeDir = juce::File::getSpecialLocation(juce::File::userHomeDirectory);
+    quickAccessItems.add(new NavItem("Home",
+                                     [this, homeDir]
+                                     {
+                                         setDirectory(homeDir);
+                                     }));
 
     juce::File desktopDir = juce::File::getSpecialLocation(juce::File::userDesktopDirectory);
-    quickAccessItems.add(new NavItem("Desktop", 
-        [this, desktopDir] {
-            loadFiles(desktopDir, fileCards);
-            __raise source.Navigated(desktopDir.getFullPathName());
-            reloadUI(fileCards);
-         }));
-        
-    juce::File docDir = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
-    quickAccessItems.add(new NavItem(docDir.getFileName(), 
-        [this, docDir] {
-            loadFiles(docDir, fileCards);
-            __raise source.Navigated(docDir.getFullPathName());
-            reloadUI(fileCards);
-         }));
+    quickAccessItems.add(new NavItem("Desktop",
+                                     [this, desktopDir]
+                                     {
+                                         setDirectory(desktopDir);
+                                     }));
 
-    //quickAccessItems.add(new NavItem("Downloads",juce::File::));
+    juce::File docDir = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
+    quickAccessItems.add(new NavItem(docDir.getFileName(),
+                                     [this, docDir]
+                                     {
+                                         setDirectory(docDir);
+                                     }));
+
+    // quickAccessItems.add(new NavItem("Downloads",juce::File::));
     std::vector<std::unique_ptr<NavItem>> test;
 
-    //quickAccessItems.add(new NavItem("Favorites", 12));
+    // quickAccessItems.add(new NavItem("Favorites", 12));
 
     drivesItems.clear();
     juce::Array<juce::File> rootDirs;
-    juce::File::findFileSystemRoots (rootDirs);
-    for (auto& root : rootDirs)
+    juce::File::findFileSystemRoots(rootDirs);
+    for (auto &root : rootDirs)
     {
         juce::String displayName = root.getVolumeLabel();
-        if (displayName.isEmpty()){
+        if (displayName.isEmpty())
+        {
             displayName = root.getFullPathName();
-            }
-        drivesItems.add(new NavItem(displayName, 
-        [this, root] {
-            loadFiles(root, fileCards);
-            __raise source.Navigated(root.getFullPathName());
-            reloadUI(fileCards);
-         }));
+        }
+        drivesItems.add(new NavItem(displayName,
+                                    [this, root]
+                                    {
+                                        setDirectory(root);
+                                    }));
     }
 
     libraryItems.clear();
     juce::File picturesDir = juce::File::getSpecialLocation(juce::File::userPicturesDirectory);
-    libraryItems.add(new NavItem(picturesDir.getFileName(), 
-        [this, picturesDir] {
-            loadFiles(picturesDir, fileCards);
-            __raise source.Navigated(picturesDir.getFullPathName());
-            reloadUI(fileCards);
-         }));
+    libraryItems.add(new NavItem(picturesDir.getFileName(),
+                                 [this, picturesDir]
+                                 {
+                                     setDirectory(picturesDir);
+                                 }));
 
     juce::File moviesDir = juce::File::getSpecialLocation(juce::File::userMoviesDirectory);
-    libraryItems.add(new NavItem(moviesDir.getFileName(), 
-        [this, moviesDir] {
-            loadFiles(moviesDir, fileCards);
-            __raise source.Navigated(moviesDir.getFullPathName());
-            reloadUI(fileCards);
+    libraryItems.add(new NavItem(moviesDir.getFileName(),
+                                 [this, moviesDir]
+                                 {
+                                     setDirectory(moviesDir);
+                                 }));
 
-         }));
-    
     juce::File musicDir = juce::File::getSpecialLocation(juce::File::userMusicDirectory);
-    libraryItems.add(new NavItem(musicDir.getFileName(), 
-        [this, musicDir] {
-            loadFiles(musicDir, fileCards);
-            __raise source.Navigated(musicDir.getFullPathName());
-            reloadUI(fileCards);
-         }));
+    libraryItems.add(new NavItem(musicDir.getFileName(),
+                                 [this, musicDir]
+                                 {
+                                     setDirectory(musicDir);
+                                 }));
     createNavComponents(quickAccessItems, quickAccessComponents);
     createNavComponents(drivesItems, drivesComponents);
     createNavComponents(libraryItems, libraryComponents);
@@ -96,17 +87,16 @@ MainComponent::MainComponent()
     for (auto *c : libraryComponents)
         addAndMakeVisible(c);
 
+    setDirectory(picturesDir);
+    topToolbar.updateCrumbs(picturesDir.getFullPathName());
 
-    loadFiles(picturesDir, fileCards);
-    __raise source.Navigated(picturesDir.getFullPathName());
-    
     for (auto *card : fileCards)
         addAndMakeVisible(card);
     // ----- Details side panel (keeps placeholder UI; we only open/close it) -----
     DetailsPanelComponent *details = nullptr; // non-owning pointer we keep
     {
         auto owned = std::make_unique<DetailsPanelComponent>();
-        details = owned.get();                     // keep raw pointer BEFORE release
+        details = owned.get();                    // keep raw pointer BEFORE release
         detailsPanel.setContent(owned.release()); // SidePanel takes ownership of the component
     }
 
@@ -116,21 +106,18 @@ MainComponent::MainComponent()
     // close action uses our non-owning pointer
     // details->onClose = [this]
     // { detailsPanel.showOrHide(false); };
-
     // ----- One shared handler for all cards -----
     auto sharedOpen = [this, details](const juce::String &path, juce::String &name, juce::Image &image, juce::String &resolution, juce::String &created, juce::String &edited, juce::String &filesize)
     {
-        std::cout << "hit0" << std::endl;
         details->setInfo(path, name, image, resolution, created, edited, filesize);
         detailsPanel.showOrHide(true);
     };
 
     auto sharedFolder = [this](const juce::String &path)
-    {   
+    {
         juce::File file = juce::File(path);
-        loadFiles(file, fileCards);
-        __raise source.Navigated(path);
-        reloadUI(fileCards);
+        topToolbar.updateCrumbs(path);
+        setDirectory(juce::File(path));
     };
 
     // Give each card a path + the shared handler
@@ -140,18 +127,70 @@ MainComponent::MainComponent()
         card->onOpen = sharedOpen;
     }
 
+    topToolbar.onNavigate = [this](const juce::File &dir)
+    {
+        topToolbar.updateCrumbs(dir.getFullPathName());
+        setDirectory(dir);
+    };
+
     setSize(1000, 650);
 }
 
-void MainComponent::reloadUI(juce::OwnedArray<FileCard>& fileCards){    
+void MainComponent::setDirectory(const juce::File& dir)
+{
+    topToolbar.updateCrumbs(dir.getFullPathName());
+
+    // detach old cards from UI
+    for (auto* c : fileCards)
+        removeChildComponent(c);
+
+    // delete old cards
+    fileCards.clear(true);
+
+    // rebuild (loadFiles must NOT clear)
+    loadFiles(dir, fileCards);
+
+    DetailsPanelComponent *details = nullptr; // non-owning pointer we keep
+    {
+        auto owned = std::make_unique<DetailsPanelComponent>();
+        details = owned.get();                    // keep raw pointer BEFORE release
+        detailsPanel.setContent(owned.release()); // SidePanel takes ownership of the component
+    }
     
+    auto sharedOpen = [this, details](const juce::String &path, juce::String &name, juce::Image &image, juce::String &resolution, juce::String &created, juce::String &edited, juce::String &filesize)
+    {
+        details->setInfo(path, name, image, resolution, created, edited, filesize);
+        detailsPanel.showOrHide(true);
+    };
+
+    auto sharedFolder = [this](const juce::String &path)
+    {
+        juce::File file = juce::File(path);
+        topToolbar.updateCrumbs(path);
+        setDirectory(juce::File(path));
+    };
+
+    for (auto* c : fileCards)
+    {
+        c->onOpen = sharedOpen;
+        c->onFolder = sharedFolder;
+        addAndMakeVisible(c);
+    }
+
+    resized();
+    repaint();
+}
+
+void MainComponent::reloadUI(juce::OwnedArray<FileCard> &fileCards)
+{
+
     for (auto *card : fileCards)
         addAndMakeVisible(card);
 
     DetailsPanelComponent *details = nullptr; // non-owning pointer we keep
     {
         auto owned = std::make_unique<DetailsPanelComponent>();
-        details = owned.get();                     // keep raw pointer BEFORE release
+        details = owned.get();                    // keep raw pointer BEFORE release
         detailsPanel.setContent(owned.release()); // SidePanel takes ownership of the component
     }
 
@@ -162,21 +201,18 @@ void MainComponent::reloadUI(juce::OwnedArray<FileCard>& fileCards){
     // details->onClose = [this]
     // { detailsPanel.showOrHide(false); };
 
-    // ----- One shared handler for all cards -----
+    // handlers
 
     auto sharedOpen = [this, details](const juce::String &path, juce::String &name, juce::Image &image, juce::String &resolution, juce::String &created, juce::String &edited, juce::String &filesize)
     {
-        // If you later add DetailsPanelComponent::setSelectedPath, call it here via 'details'
         details->setInfo(path, name, image, resolution, created, edited, filesize);
         detailsPanel.showOrHide(true);
     };
     auto sharedFolder = [this, &fileCards](const juce::String &path)
-    {   
-        std::cout << "hit1" << std::endl;
+    {
         juce::File file = juce::File(path);
-        loadFiles(file, fileCards);
-        __raise source.Navigated(path);
-        reloadUI(fileCards);
+        topToolbar.updateCrumbs(path);
+        setDirectory(file);
     };
     for (auto *card : fileCards)
     {
@@ -204,6 +240,7 @@ void MainComponent::paint(juce::Graphics &g)
 
 void MainComponent::resized()
 {
+    sidebarLabels.clear(true);  
     auto area = getLocalBounds();
     auto sidebarBounds = getSidebarBounds();
     auto toolbarBounds = getToolbarBounds();

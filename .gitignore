@@ -398,3 +398,9 @@ FodyWeavers.xsd
 # JetBrains Rider
 *.sln.iml
 /build
+/build-win
+/build_win
+/CMakeFiles
+/include/mingw64
+/llvmB
+/FileOrganiser_artefacts

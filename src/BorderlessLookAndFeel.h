@@ -1,3 +1,4 @@
+#pragma once
 #include "JuceHeader.h"
 #include "ColoursPalette.h"
 class BorderlessLookAndFeel : public juce::LookAndFeel_V4

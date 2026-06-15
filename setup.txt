@@ -9,14 +9,13 @@ sudo dnf -y install \
   libX11-devel libXext-devel libXrandr-devel libXinerama-devel \
   libXcursor-devel libXcomposite-devel mesa-libGL-devel \
   gtk3-devel webkit2gtk3-devel \
-  libatomic expat-devel inih-devel inih-cpp exiv2-devel 
+  libatomic expat-devel inih-devel inih-cpp exiv2-devel lcms2-devel
 
 sudo dnf install \
   libavformat-free-devel \
   libavcodec-free-devel \
   libavutil-free-devel \
   libswscale-free-devel
-
 
 install exiv2 (done if DNF command above were used)                 
 
@@ -31,3 +30,9 @@ for a clean build:
 rm -rf build
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build -j"$(nproc)"
+
+windows:
+cmake -S . -B build_win \
+      -DCMAKE_TOOLCHAIN_FILE=mingw-cmake \
+      -DCMAKE_BUILD_TYPE=Release
+cmake --build build_win
