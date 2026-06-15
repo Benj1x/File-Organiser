@@ -65,7 +65,6 @@ void TopToolbar::resized()
 
 void TopToolbar::updateCrumbs(juce::String path)
 {
-    juce::Logger::writeToLog("Updating breadcrumbs for path: " + path);
     for (auto* b : breadCrumbs)
     {
         //b->setLookAndFeel(nullptr);

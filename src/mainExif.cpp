@@ -32,7 +32,6 @@ result ExifData::dumpExif(const juce::String &path)
         for (const auto &md : exif)
         {
             juce::String line = juce::String(md.key().c_str()) + " = " + md.toString().c_str();
-            juce::Logger::writeToLog(line);
         }
 
         const char *softKey = "Exif.Image.Software";
