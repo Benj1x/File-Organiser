@@ -151,6 +151,14 @@ void FileCard::paintButton (juce::Graphics& g, bool isMouseOver, bool isDown)
                       juce::Justification::left, 1);
 }
 
+bool FileCard::matchesSearch(const juce::String& query) const{
+    if (query.isEmpty())
+        return true;
+
+    return filename.containsIgnoreCase(query) || filesize.containsIgnoreCase(query);
+};
+
+
 bool FileCard::hitTest (int x, int y)
 {
     juce::Path hit; hit.addRoundedRectangle (getLocalBounds().toFloat(), 8.0f);

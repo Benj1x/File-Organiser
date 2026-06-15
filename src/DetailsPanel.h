@@ -133,6 +133,11 @@ public:
     {
         fileNameLabel.setText(name, juce::dontSendNotification);
         ExifData exif;
+
+        for (auto* tag : tTags)
+        removeChildComponent(tag);
+        tTags.clear(true);
+
         // juce::Array<juce::String> tags;
         auto [software, colorProfile, camera, iso, shutter, aperature, focal, tags] = exif.dumpExif(path);
 
@@ -140,6 +145,7 @@ public:
         {
             tTags.add(new TagComponent(tag, false));
             addAndMakeVisible(tTags.getLast());
+            juce::Logger::writeToLog("Found tag: " + tag);
             auto *btn = tTags.getLast(); // keep the pointer once
 
             btn->onClick = [this, path, btn]()
@@ -162,6 +168,9 @@ public:
         setupInfoLabel(focalLabel, "Focal length: " + focal);
         preview.setImage(image);
         // previewImage
+
+        resized();
+        repaint();
     }
 
     void removeComp(juce::String path, TagComponent *tag)
@@ -170,7 +179,10 @@ public:
 
         if (exif.removeTag(path, tag->getTitle()))
         {
+            removeChildComponent(tag);
             tTags.remove(tTags.indexOf(tag));
+            resized();
+            repaint();
         }
     }
 

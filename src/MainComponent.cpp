@@ -132,6 +132,19 @@ MainComponent::MainComponent()
         topToolbar.updateCrumbs(dir.getFullPathName());
         setDirectory(dir);
     };
+    
+    topToolbar.searchField.onTextChange = [this]
+    {
+        auto text = topToolbar.searchField.getText();
+
+        juce::Logger::writeToLog("Search text changed: " + text);
+
+        for (auto* card : fileCards)
+        {
+            bool shouldShow = card->matchesSearch(text);
+            card->setVisible(shouldShow);
+        }
+    };
 
     setSize(1000, 650);
 }
@@ -169,6 +182,7 @@ void MainComponent::setDirectory(const juce::File& dir)
         topToolbar.updateCrumbs(path);
         setDirectory(juce::File(path));
     };
+    detailsPanel.showOrHide(false);//potentially remove this, and update code so we can keep the panel in view on navigation
 
     for (auto* c : fileCards)
     {

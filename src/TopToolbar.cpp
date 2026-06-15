@@ -7,6 +7,7 @@ TopToolbar::TopToolbar()
     searchField.setColour(juce::TextEditor::textColourId, ColoursPalette::textMain);
     searchField.setJustification(juce::Justification::centredLeft);
     searchField.setFont(14.0f);
+
     searchField.setTextToShowWhenEmpty("Search everywhere...", ColoursPalette::hintText);
     addAndMakeVisible(searchField);
 
@@ -43,11 +44,11 @@ void TopToolbar::resized()
     const int y = crumbArea.getY();
     const int h = crumbArea.getHeight();
 
-    for (auto* btn : breadCrumbs)
-    {   
-        auto& lf = btn->getLookAndFeel();
+    for (auto *btn : breadCrumbs)
+    {
+        auto &lf = btn->getLookAndFeel();
         auto font = lf.getTextButtonFont(*btn, btn->getHeight());
-        auto w = (int) font.getStringWidthFloat(btn->getButtonText()) + 12;
+        auto w = (int)font.getStringWidthFloat(btn->getButtonText()) + 12;
 
         btn->setBounds(x, y, w, h);
         x += w;
@@ -65,9 +66,9 @@ void TopToolbar::resized()
 
 void TopToolbar::updateCrumbs(juce::String path)
 {
-    for (auto* b : breadCrumbs)
+    for (auto *b : breadCrumbs)
     {
-        //b->setLookAndFeel(nullptr);
+        // b->setLookAndFeel(nullptr);
         removeChildComponent(b);
     }
     breadCrumbs.clear(true);
@@ -77,12 +78,12 @@ void TopToolbar::updateCrumbs(juce::String path)
     juce::String accumulated;
     for (int i = 0; i < parts.size(); ++i)
     {
-        const auto& part = parts.getReference(i);
+        const auto &part = parts.getReference(i);
         if (part.isEmpty())
             continue;
 
-        accumulated << juce::File::getSeparatorString() << part; 
-        auto* btn = breadCrumbs.add(new juce::TextButton());
+        accumulated << juce::File::getSeparatorString() << part;
+        auto *btn = breadCrumbs.add(new juce::TextButton());
         btn->setLookAndFeel(&borderlessLAF);
         btn->setMouseCursor(juce::MouseCursor::PointingHandCursor);
 
@@ -95,7 +96,8 @@ void TopToolbar::updateCrumbs(juce::String path)
         std::cout << accumulated << std::endl;
         btn->onClick = [this, target = accumulated]
         {
-            if (onNavigate) onNavigate(juce::File(target));
+            if (onNavigate)
+                onNavigate(juce::File(target));
         };
         addAndMakeVisible(btn);
     }

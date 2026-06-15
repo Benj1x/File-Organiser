@@ -28,14 +28,15 @@ public:
     void resized() override;
     void updateCrumbs(juce::String path);
     std::function<void(const juce::File dir)> onNavigate;
+    juce::TextEditor searchField;
 
 protected:
+
 
 private:
     BorderlessLookAndFeel borderlessLAF;
     juce::OwnedArray<juce::TextButton> breadCrumbs;
     juce::Array<juce::String> getSubStrings(juce::juce_wchar ctlf, juce::String text);
-    juce::TextEditor searchField;
     juce::ComboBox sortBox;
     juce::TextButton gridButton {"Grid"}, listButton {"List"};
 
