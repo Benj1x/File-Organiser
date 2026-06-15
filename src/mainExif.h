@@ -11,11 +11,11 @@ public:
     result dumpExif(const juce::String &path);
     int removeTag(const juce::String &path, juce::String tagToRemove);
     int writeTags(const juce::String &path, juce::String tagToWrite);
+    juce::Array<juce::String> getTags(const juce::String &path);
 
 
 private:
     std::string getIccDescriptionFromMem(const unsigned char* data, size_t size);
-    juce::Array<juce::String> getTags(const juce::String &path);
     juce::Array<juce::String> getSubStrings(std::string text);
 
     std::string getEmbeddedColorProfileName(const std::string path);

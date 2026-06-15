@@ -21,8 +21,8 @@ public:
     std::function<void(const juce::String& path)> onFolder;    
 
     const Type getFileType(){return fileType;}
-    bool matchesSearch(const juce::String& query) const;
-
+    bool nameMatchesSearch(const juce::String& query) const;
+    bool tagMatchesSearch(const juce::String& query) const;
 private:
     juce::String filename, filesize, res, created, edited;
     juce::String filePath;   // per-card info

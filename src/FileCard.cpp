@@ -1,5 +1,6 @@
 #include "FileCard.h"
 #include "ColoursPalette.h"
+#include "mainExif.h"
 #include <memory>
 
 namespace
@@ -151,12 +152,24 @@ void FileCard::paintButton (juce::Graphics& g, bool isMouseOver, bool isDown)
                       juce::Justification::left, 1);
 }
 
-bool FileCard::matchesSearch(const juce::String& query) const{
+bool FileCard::nameMatchesSearch(const juce::String& query) const{
     if (query.isEmpty())
         return true;
 
-    return filename.containsIgnoreCase(query) || filesize.containsIgnoreCase(query);
+    return filename.containsIgnoreCase(query);
 };
+
+bool FileCard::tagMatchesSearch(const juce::String& query) const{
+    if (query.isEmpty())
+        return true;
+    ExifData exif;
+    //auto tags = exif.getTags(filePath); //We need to get tags of files in the dir, not on the path that in this case is nothing
+    for(const auto& tag : tags){
+        if (tag.containsIgnoreCase(query))
+            return true;
+    }
+    return false;
+}
 
 
 bool FileCard::hitTest (int x, int y)

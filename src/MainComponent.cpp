@@ -133,16 +133,23 @@ MainComponent::MainComponent()
         setDirectory(dir);
     };
     
+    //Probably tempoary, works, but seaches should probably also move in the UI
     topToolbar.searchField.onTextChange = [this]
     {
-        auto text = topToolbar.searchField.getText();
+        auto query = topToolbar.searchField.getText();
+        auto text = query;
 
-        juce::Logger::writeToLog("Search text changed: " + text);
+        const bool isTag = query.startsWithIgnoreCase("tags:") || query.startsWithIgnoreCase("tag:");
+        
+        if (isTag)         
+            query = query.fromFirstOccurrenceOf(":", false, false).trimStart();
 
         for (auto* card : fileCards)
         {
-            bool shouldShow = card->matchesSearch(text);
-            card->setVisible(shouldShow);
+            const bool match = isTag
+            ? card->nameMatchesSearch(query)
+            : card->tagMatchesSearch(query);
+            card->setVisible(match);
         }
     };
 
