@@ -31,7 +31,7 @@ private:
     juce::Rectangle<int> getToolbarBounds() const;
     int layoutSectionLabel (const juce::String& text, int y);
     int layoutNavItems (const juce::OwnedArray<NavItem>& list, int yStart);
-
+    bool tagMatchesSearch(const juce::String& query) const; 
     struct LabelInfo
     {
         juce::Rectangle<int> bounds;
@@ -40,6 +40,7 @@ private:
 
     const int sidebarWidth = 180;
     const int toolbarHeight = 52;
+    std::string currentDirectory;
 
     TopToolbar topToolbar;
     juce::OwnedArray<NavItem> quickAccessItems;
@@ -50,6 +51,8 @@ private:
     juce::OwnedArray<NavItem> libraryComponents;
     juce::OwnedArray<FileCard> fileCards;
     juce::OwnedArray<LabelInfo> sidebarLabels;
+    juce::Viewport filesViewport;
+    juce::Component filesContainer;
     DetailsPanelComponent* details = nullptr;
     juce::SidePanel detailsPanel { "Details", 360, false }; // slides from right
 };

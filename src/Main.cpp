@@ -57,7 +57,7 @@ public:
             setContentOwned (new MainComponent(), true);
             
             setResizable (true, true);
-            centreWithSize (600, 400);
+            centreWithSize (750, 550);
 
             setVisible (true);
         }

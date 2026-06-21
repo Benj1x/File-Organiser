@@ -12,6 +12,7 @@ public:
     int removeTag(const juce::String &path, juce::String tagToRemove);
     int writeTags(const juce::String &path, juce::String tagToWrite);
     juce::Array<juce::String> getTags(const juce::String &path);
+    juce::Array<juce::String> getTagsInDirectory(const juce::String &path);
 
 
 private:

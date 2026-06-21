@@ -1,6 +1,8 @@
 
 #include "mainExif.h"
+#include <filesystem>
 #include <lcms2.h>
+namespace fs = std::filesystem;
 
 result ExifData::dumpExif(const juce::String &path)
 {
@@ -71,7 +73,7 @@ int ExifData::writeTags(const juce::String &path, juce::String tagToWrite)
             return 0;
 
         img->readMetadata();
-        juce::Array<juce::String> preserve = getTags(path); 
+        juce::Array<juce::String> preserve = getTags(path);
         Exiv2::XmpData &xmp = img->xmpData();
 
         // dc:subject is a Bag (array). Build a bag value and set it.
@@ -93,6 +95,38 @@ int ExifData::writeTags(const juce::String &path, juce::String tagToWrite)
     }
     std::cout << "Wrote \"" << tagToWrite << "\" to: " << path << std::endl;
     return 1;
+}
+//This logic is wrong. The filecards run the search code, not the main component. We probably want to move tag search to another place
+juce::Array<juce::String> ExifData::getTagsInDirectory(const juce::String &path)
+{
+    std::cout << "Getting tags in directory: " << path << std::endl;
+    juce::Array<juce::String> tags;
+
+    std::string dir = path.toStdString();
+
+    for (const auto &entry : fs::directory_iterator(dir))
+    {
+        if (entry.is_regular_file())
+        {
+            auto img = Exiv2::ImageFactory::open(entry.path().string());
+
+            if (!img)
+                continue;
+
+            img->readMetadata();
+            auto &xmp = img->xmpData();
+
+            const char *key = "Xmp.dc.subject";
+            auto it = xmp.findKey(Exiv2::XmpKey(key));
+
+            if (it != xmp.end() && it->count() > 0)
+            {
+                tags = getSubStrings(it->toString());
+            }
+        }
+    }
+
+    return tags;
 }
 
 juce::Array<juce::String> ExifData::getTags(const juce::String &path)

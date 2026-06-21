@@ -90,8 +90,11 @@ MainComponent::MainComponent()
     setDirectory(picturesDir);
     topToolbar.updateCrumbs(picturesDir.getFullPathName());
 
-    for (auto *card : fileCards)
-        addAndMakeVisible(card);
+    addAndMakeVisible(filesViewport);
+
+    filesViewport.setViewedComponent(&filesContainer, false);
+    filesViewport.setScrollBarsShown(true, false);
+    
     // ----- Details side panel (keeps placeholder UI; we only open/close it) -----
     DetailsPanelComponent *details = nullptr; // non-owning pointer we keep
     {
@@ -147,22 +150,39 @@ MainComponent::MainComponent()
         for (auto* card : fileCards)
         {
             const bool match = isTag
-            ? card->nameMatchesSearch(query)
-            : card->tagMatchesSearch(query);
+            ? tagMatchesSearch(query)
+            : card->nameMatchesSearch(query);
             card->setVisible(match);
         }
+        resized();
+        filesContainer.repaint();
     };
 
     setSize(1000, 650);
 }
 
+bool MainComponent::tagMatchesSearch(const juce::String& query) const{
+    if (query.isEmpty())
+        return true;
+
+    ExifData exif;
+    auto tags = exif.getTagsInDirectory(currentDirectory);//If we want to search sub dirs, this probably has to change
+    for(const auto& tag : tags){
+        if (tag.containsIgnoreCase(query))
+            return true;
+    }
+    return false;
+}
+
 void MainComponent::setDirectory(const juce::File& dir)
 {
     topToolbar.updateCrumbs(dir.getFullPathName());
+    
+    currentDirectory = dir.getFullPathName().toStdString();
 
     // detach old cards from UI
     for (auto* c : fileCards)
-        removeChildComponent(c);
+        filesContainer.removeChildComponent(c);
 
     // delete old cards
     fileCards.clear(true);
@@ -195,7 +215,7 @@ void MainComponent::setDirectory(const juce::File& dir)
     {
         c->onOpen = sharedOpen;
         c->onFolder = sharedFolder;
-        addAndMakeVisible(c);
+        filesContainer.addAndMakeVisible(c);
     }
 
     resized();
@@ -282,18 +302,22 @@ void MainComponent::resized()
     contentArea.removeFromLeft(sidebarWidth);
     contentArea.removeFromTop(toolbarHeight);
     contentArea.reduce(20, 20);
-
+    filesViewport.setBounds(contentArea);
+    
     const int cardWidth = 160;
     const int cardHeight = 180;
     const int gapX = 20;
     const int gapY = 20;
     int cols = juce::jmax(1, (contentArea.getWidth() + gapX) / (cardWidth + gapX));
-    int x = contentArea.getX();
-    int yCard = contentArea.getY();
+    int x = 0;
+    int yCard = 0;
     int col = 0;
 
     for (auto *card : fileCards)
     {
+        if (!card->isVisible())
+            continue;
+
         card->setBounds(x + col * (cardWidth + gapX), yCard, cardWidth, cardHeight);
         col++;
         if (col >= cols)
@@ -302,6 +326,8 @@ void MainComponent::resized()
             yCard += cardHeight + gapY;
         }
     }
+    int rowsHeight = yCard + cardHeight;
+    filesContainer.setSize(contentArea.getWidth(), juce::jmax(contentArea.getHeight(), rowsHeight));
 }
 
 void MainComponent::paintOverChildren(juce::Graphics &g)
