@@ -119,7 +119,7 @@ cmake --build build_win
 This checklist tracks both implemented and planned features.
 
 ### Progress 
-14/29 features done
+14/30 features done
 
 ### File browsing
 
@@ -157,6 +157,7 @@ The UI was designed with help from Figma AI Designer, allowing the project to fo
 * [ ] Improved thumbnail previews
 * [ ] Better empty-state and loading-state UI
 * [x] Add a dedicated metadata/details panel
+* [ ] Fix scaling issues
 * [ ] Add a tag management view (_Under consideration_)
 
 ### Final refactor
