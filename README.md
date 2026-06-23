@@ -6,6 +6,35 @@ The project is inspired by the YouTube video
 [I'm a Mess, so I'm Making My Own File Organizer [TagStudio]](https://www.youtube.com/watch?v=wTQeMkYRMcw).
 
 Instead of focusing only on traditional folder structures, visual file cards, or separate sidecar files, FileOrganiser is built around the idea of using **file metadata** to make files easier to search, organise, and understand.
+## Quick menu
+
+* [Project idea](#fileOrganiser)
+* [License](#license)
+* [Third-party notices](#Third-party-notices)
+* [Setup](#setup)
+  * [Create development container](#create-development-container)
+  * [Install dependencies](#install-dependencies)
+  * [Build on Linux](#build-on-linux)
+  * [Clean build](#clean-build)
+  * [Windows build](#windows-build)
+
+* [Features](#features)
+  * [File browsing](#file-browsing)
+  * [Search](#search)
+  * [Metadata](#metadata)
+  * [User interface](#user-interface)
+  * [Final refactor](#final-refactor)
+* [References](#references)
+# Third-party-notices
+FileOrganiser uses the following third-party software:
+
+- JUCE — AGPLv3 / commercial license
+- Exiv2 — GPL-2.0-or-later
+- FFmpeg libraries — LGPL-2.1-or-later, or GPL if built with GPL components
+- GTK3 — LGPL
+- WebKitGTK — LGPL/BSD-style components
+- libcurl — curl license
+- Little CMS / lcms2 — MIT-style license
 
 ## Setup
 
