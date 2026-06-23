@@ -119,7 +119,7 @@ cmake --build build_win
 This checklist tracks both implemented and planned features.
 
 ### Progress 
-14/30 features done
+13/30 features done
 
 ### File browsing
 
@@ -132,7 +132,7 @@ This checklist tracks both implemented and planned features.
 ### Search
 
 * [x] Search visible files by filename
-* [x] Support `tag:` and `tags:` search syntax
+* [ ] Support `tag:` and `tags:` search syntax
 * [ ] Search tags recursively through subdirectories
 * [ ] Combine filename and tag search
 * [ ] Add advanced filters for file type, date, size, and metadata (_Under consideration_)
