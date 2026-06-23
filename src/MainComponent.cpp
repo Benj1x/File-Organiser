@@ -140,10 +140,15 @@ MainComponent::MainComponent()
     topToolbar.searchField.onTextChange = [this]
     {
         auto query = topToolbar.searchField.getText();
+
+        if (query.isEmpty()){
+            setDirectory(juce::File(currentDirectory));
+        }
+
         auto text = query;
 
         const bool isTag = query.startsWithIgnoreCase("tags:") || query.startsWithIgnoreCase("tag:");
-        
+
         if (isTag)         
             query = query.fromFirstOccurrenceOf(":", false, false).trimStart();
 
@@ -166,11 +171,8 @@ bool MainComponent::tagMatchesSearch(const juce::String& query) const{
         return true;
 
     ExifData exif;
-    auto tags = exif.getTagsInDirectory(currentDirectory);//If we want to search sub dirs, this probably has to change
-    for(const auto& tag : tags){
-        if (tag.containsIgnoreCase(query))
-            return true;
-    }
+    auto files = exif.findFilesWithTagRecursive(currentDirectory);//If we want to search sub dirs, this probably has to change
+ 
     return false;
 }
 

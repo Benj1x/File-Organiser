@@ -97,14 +97,12 @@ int ExifData::writeTags(const juce::String &path, juce::String tagToWrite)
     return 1;
 }
 //This logic is wrong. The filecards run the search code, not the main component. We probably want to move tag search to another place
-juce::Array<juce::String> ExifData::getTagsInDirectory(const juce::String &path)
+juce::Array<juce::File> ExifData::findFilesWithTagRecursive(const juce::String &path/*, juce::array<juce::String> tagsToFind*/)
 {
     std::cout << "Getting tags in directory: " << path << std::endl;
-    juce::Array<juce::String> tags;
+    juce::Array<juce::File> files;
 
-    std::string dir = path.toStdString();
-
-    for (const auto &entry : fs::directory_iterator(dir))
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(path.toStdString()))
     {
         if (entry.is_regular_file())
         {
@@ -121,9 +119,31 @@ juce::Array<juce::String> ExifData::getTagsInDirectory(const juce::String &path)
 
             if (it != xmp.end() && it->count() > 0)
             {
-                tags = getSubStrings(it->toString());
+                files.add(juce::File(entry.path().string()));
             }
         }
+    }
+
+    return files;
+}
+
+juce::StringArray ExifData::getTagsForFile(const juce::File& file)
+{
+    juce::StringArray tags;
+
+    auto img = Exiv2::ImageFactory::open(file.getFullPathName().toStdString());
+    if (!img)
+        return tags;
+
+    img->readMetadata();
+    auto &xmp = img->xmpData();
+
+    const char *key = "Xmp.dc.subject";
+    auto it = xmp.findKey(Exiv2::XmpKey(key));
+
+    if (it != xmp.end() && it->count() > 0)
+    {
+        tags.addArray(getSubStrings(it->toString()));
     }
 
     return tags;
