@@ -6,6 +6,13 @@ The project is inspired by the YouTube video
 [I'm a Mess, so I'm Making My Own File Organizer [TagStudio]](https://www.youtube.com/watch?v=wTQeMkYRMcw).
 
 Instead of focusing only on traditional folder structures, visual file cards, or separate sidecar files, FileOrganiser is built around the idea of using **file metadata** to make files easier to search, organise, and understand.
+
+## License
+FileOrganiser is licensed under the **GNU Affero General Public License v3.0 or later**.
+This license choice is based on the project’s current dependency setup. The application links against JUCE and Exiv2, both of which have strong copyleft licensing requirements when used under their open-source licenses.
+If the project is later distributed using a commercial JUCE license, the project license may be reviewed again.
+See [`LICENSE`](LICENSE) for the full license text.
+
 ## Quick menu
 
 * [Project idea](#fileOrganiser)
