@@ -7,6 +7,77 @@ The project is inspired by the YouTube video
 
 Instead of focusing only on traditional folder structures, visual file cards, or separate sidecar files, FileOrganiser is built around the idea of using **file metadata** to make files easier to search, organise, and understand.
 
+## Setup
+
+The Linux development environment is documented in [`setup.txt`](setup.txt).
+The project is currently developed using **Distrobox** with a Fedora container.
+
+### Create development container
+
+```bash
+distrobox create -n juce-dev -i fedora:latest
+distrobox enter juce-dev
+```
+
+### Install dependencies
+
+Inside the Distrobox container:
+
+```bash
+sudo dnf -y install \
+  gcc-c++ cmake git ninja-build pkgconfig \
+  alsa-lib-devel freetype-devel \
+  libcurl-devel \
+  libX11-devel libXext-devel libXrandr-devel libXinerama-devel \
+  libXcursor-devel libXcomposite-devel mesa-libGL-devel \
+  gtk3-devel webkit2gtk3-devel \
+  libatomic expat-devel inih-devel inih-cpp exiv2-devel lcms2-devel \
+  libswscale-devel
+```
+
+Additional media-related dependencies:
+
+```bash
+sudo dnf install \
+  libavformat-free-devel \
+  libavcodec-free-devel \
+  libavutil-free-devel \
+  libswscale-free-devel
+```
+
+`exiv2` is required for metadata support.
+Thumbnail support also requires `libswscale-devel`.
+
+### Build on Linux
+
+Inside the Distrobox container:
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build -j"$(nproc)"
+```
+
+### Clean build
+
+```bash
+rm -rf build
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build -j"$(nproc)"
+```
+
+### Windows build
+
+A Windows build can be created using the MinGW CMake toolchain:
+
+```bash
+cmake -S . -B build_win \
+  -DCMAKE_TOOLCHAIN_FILE=mingw-cmake \
+  -DCMAKE_BUILD_TYPE=Release
+
+cmake --build build_win
+```
+
+
 ## Features
 
 This checklist tracks both implemented and planned features.
