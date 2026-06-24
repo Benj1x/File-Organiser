@@ -48,7 +48,7 @@ void TopToolbar::resized()
     {
         auto &lf = btn->getLookAndFeel();
         auto font = lf.getTextButtonFont(*btn, btn->getHeight());
-        auto w = (int)font.getStringWidthFloat(btn->getButtonText()) + 12;
+        auto w = (int)font.getStringWidthFloat(btn->getButtonText()) + 5;
 
         btn->setBounds(x, y, w, h);
         x += w;
@@ -89,7 +89,7 @@ void TopToolbar::updateCrumbs(juce::String path)
 
         juce::String display = part;
         if (i < parts.size() - 1)
-            display << " > ";
+            display << " >";
 
         btn->setButtonText(display);
         btn->setComponentID(accumulated); // store the real path target
