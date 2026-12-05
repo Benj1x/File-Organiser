@@ -1,58 +1,116 @@
+// SPDX-FileCopyrightText: 2025-2026 Benjamin Høj
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /*
     MainComponent
     -------------
-    Hosts most if not all of our components.
+    The application's main view: sidebar, toolbar, the file grid and the
+    details side panel. It owns the browsing state (current folder, loaded
+    entries, search results) and runs directory loading and recursive tag
+    searches on background threads.
 */
 
 #pragma once
-#include <juce_gui_extra/juce_gui_extra.h>
-#include <JuceHeader.h>
-#include "ColoursPalette.h"
-#include "NavItem.h"
-#include "FileCard.h"
-#include "DetailsPanel.h"
-#include "TopToolbar.h"
-#include <stdio.h>
 
-class MainComponent : public juce::Component
+#include <JuceHeader.h>
+#include <thread>
+#include <unordered_map>
+#include "DetailsPanel.h"
+#include "FileCard.h"
+#include "FileScanner.h"
+#include "Sidebar.h"
+#include "SearchQuery.h"
+#include "AppLookAndFeel.h"
+#include "TopToolbar.h"
+
+class MainComponent : public juce::Component,
+                      private juce::Timer
 {
 public:
-    MainComponent();
+    /** Opens `startDir` if it's a folder, otherwise Pictures (or the home folder). */
+    explicit MainComponent (const juce::File& startDir = {});
     ~MainComponent() override;
+
     void paint (juce::Graphics& g) override;
-    void paintOverChildren (juce::Graphics& g) override;
     void resized() override;
-    void reloadUI(juce::OwnedArray<FileCard>& fileCards);
+    bool keyPressed (const juce::KeyPress& key) override;
 
 private:
-    void setDirectory(const juce::File& dir);
-    void createNavComponents (const juce::OwnedArray<NavItem>& items, juce::OwnedArray<NavItem>& components);
-    juce::Rectangle<int> getSidebarBounds() const;
-    juce::Rectangle<int> getToolbarBounds() const;
-    int layoutSectionLabel (const juce::String& text, int y);
-    int layoutNavItems (const juce::OwnedArray<NavItem>& list, int yStart);
-    bool tagMatchesSearch(const juce::String& query) const; 
-    struct LabelInfo
+    class FilesContainer;
+
+    // Navigation & loading
+    // Takes a copy: callers may pass a path owned by a widget that navigation deletes.
+    void navigateTo (juce::File dir);
+
+    /** Navigates on the next message-loop pass. Use from click handlers: navigating
+        rebuilds breadcrumbs and cards, deleting the widget whose handler is running. */
+    void requestNavigate (const juce::File& dir);
+    void reloadDirectory();
+    void onDirectoryListed (FileScanner::ListResult result);
+    void applyDetails (const FileEntryPtr& entry, FileScanner::DetailsResult details, bool isDirectoryEntry);
+
+    // Search
+    void timerCallback() override;
+    void applySearch();
+    void startRecursiveSearch();
+    void stopRecursiveSearch();
+
+    // Grid
+    void rebuildCards();
+    void layoutCards();
+    void sortEntries (std::vector<FileEntryPtr>& entries) const;
+    void updateStatusMessage();
+
+    void openDetails (const FileEntryPtr& entry);
+    void openTagManager();
+
+    static constexpr int sidebarWidth = 190;
+    static constexpr int toolbarHeight = 56;
+    static constexpr int maxSearchResults = 2000;
+
+    juce::File currentDirectory;
+    SortMode sortMode = SortMode::Name;
+
+    // Directory listing
+    std::vector<FileEntryPtr> directoryEntries;
+    bool loadingDirectory = false;
+    juce::String listError;
+    int directoryGeneration = 0;
+    int pendingDetails = 0;
+
+    // Search
+    SearchQuery activeQuery;
+    juce::String activeQueryText;
+    std::vector<FileEntryPtr> searchResults;
+    bool showingSearchResults = false;
+    bool searching = false;
+    int searchChecked = 0;
+    bool searchHitLimit = false;
+    int searchGeneration = 0;
+
+    // UI
+    TopToolbar toolbar;
+    Sidebar sidebar { [this] (const juce::File& dir) { requestNavigate (dir); } };
+    juce::Viewport filesViewport;
+    std::unique_ptr<FilesContainer> filesContainer;
+    juce::OwnedArray<FileCard> cards;
+    std::unordered_map<const FileEntry*, FileCard*> cardForEntry;
+    /** juce::SidePanel takes its background (incl. the title bar) and close-button
+        colours from its LookAndFeel, not from setColour() on the panel. */
+    struct SidePanelLookAndFeel : AppLookAndFeel
     {
-        juce::Rectangle<int> bounds;
-        juce::String text;
+        SidePanelLookAndFeel();
+        juce::Font getSidePanelTitleFont (juce::SidePanel&) override;
     };
 
-    const int sidebarWidth = 180;
-    const int toolbarHeight = 52;
-    std::string currentDirectory;
+    SidePanelLookAndFeel sidePanelLookAndFeel; // must outlive detailsSidePanel
+    DetailsPanel* details = nullptr; // owned by detailsSidePanel
+    juce::SidePanel detailsSidePanel { "Details", 360, false };
+    juce::TooltipWindow tooltipWindow { this, 600 };
 
-    TopToolbar topToolbar;
-    juce::OwnedArray<NavItem> quickAccessItems;
-    juce::OwnedArray<NavItem> drivesItems;
-    juce::OwnedArray<NavItem> libraryItems;
-    juce::OwnedArray<NavItem> quickAccessComponents;
-    juce::OwnedArray<NavItem> drivesComponents;
-    juce::OwnedArray<NavItem> libraryComponents;
-    juce::OwnedArray<FileCard> fileCards;
-    juce::OwnedArray<LabelInfo> sidebarLabels;
-    juce::Viewport filesViewport;
-    juce::Component filesContainer;
-    DetailsPanelComponent* details = nullptr;
-    juce::SidePanel detailsPanel { "Details", 360, false }; // slides from right
+    // Background work. Declared last so they're stopped/joined first on destruction.
+    std::jthread directoryWorker;
+    std::jthread searchWorker;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
 };

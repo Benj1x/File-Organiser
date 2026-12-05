@@ -404,3 +404,8 @@ FodyWeavers.xsd
 /include/mingw64
 /llvmB
 /FileOrganiser_artefacts
+
+# Release / packaging output
+/build-release
+/build-windows
+/dist

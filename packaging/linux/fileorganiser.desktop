@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=FileOrganiser
+GenericName=File Organiser
+Comment=Browse, tag and search your files using their metadata
+Exec=FileOrganiser %f
+Icon=fileorganiser
+Terminal=false
+Categories=Utility;FileTools;Graphics;Viewer;
+Keywords=files;tags;metadata;photos;exif;search;
+StartupWMClass=FileOrganiser

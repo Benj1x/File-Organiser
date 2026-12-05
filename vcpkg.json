@@ -1,0 +1,11 @@
+{
+  "name": "fileorganiser",
+  "version-string": "1.0.0",
+  "description": "Libraries for the Windows build (Linux uses the distribution's packages).",
+  "dependencies": [
+    { "name": "exiv2", "features": [ "xmp", "png", "bmff" ] },
+    "lcms",
+    { "name": "poppler", "default-features": false, "features": [ "zlib", "cms" ] },
+    { "name": "pkgconf", "host": true }
+  ]
+}

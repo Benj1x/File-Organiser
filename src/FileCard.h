@@ -1,31 +1,46 @@
-#pragma once
-#include <juce_gui_basics/juce_gui_basics.h>
-#include <juce_graphics/juce_graphics.h>
-#include "BinaryData.h"
+// SPDX-FileCopyrightText: 2025-2026 Benjamin Høj
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
+/*
+    FileCard
+    --------
+    One tile in the file grid: a preview (thumbnail, folder icon or a
+    placeholder for files without a preview) plus the name and a subtitle.
+
+    Single click selects/opens details (or enters a folder),
+    double click opens the file with the OS default application.
+*/
+
+#pragma once
+
+#include <juce_gui_basics/juce_gui_basics.h>
+#include "FileEntry.h"
 
 class FileCard : public juce::Button
 {
 public:
-    enum class Type { Image, Video, Folder };
-    //look for a more elegant way of storing this info, maybe pass it as a struct?
-    FileCard(juce::String name, juce::String sizeText, juce::String path, juce::String resolution, juce::String created, juce::String edited, Type type, std::optional<juce::Image> image = std::nullopt);
-    void paintButton(juce::Graphics& g, bool isMouseOver, bool isDown) override;
+    static constexpr int width = 160;
+    static constexpr int height = 190;
+
+    explicit FileCard (FileEntryPtr entry);
+
+    const FileEntryPtr& getEntry() const { return entry; }
+
+    /** Overrides the text under the name (defaults to the file size). */
+    void setSubtitle (const juce::String& text);
+
+    std::function<void (const FileEntryPtr&)> onOpenDetails;
+    std::function<void (const juce::File&)> onEnterFolder;
+
+    void paintButton (juce::Graphics& g, bool isMouseOver, bool isDown) override;
     bool hitTest (int x, int y) override;
+    void mouseDoubleClick (const juce::MouseEvent&) override;
 
-    // Provide/open data
-    const juce::String& getFilePath() const { return filePath; }
-    const juce::File getFile() const { return juce::File(filePath); }
-    //Handlers
-    std::function<void(const juce::String& path, juce::String& name, juce::Image& image, juce::String& resolution, juce::String& created, juce::String& edited, juce::String& filesize)> onOpen;
-    std::function<void(const juce::String& path)> onFolder;    
-
-    const Type getFileType(){return fileType;}
-    bool nameMatchesSearch(const juce::String& query) const;
 private:
-    juce::String filename, filesize, res, created, edited;
-    juce::String filePath;   // per-card info
-    std::optional<juce::Image> tempThumbnail;
-    juce::Image thumbnail;
-    Type fileType;
+    void paintPreview (juce::Graphics& g, juce::Rectangle<float> area);
+
+    FileEntryPtr entry;
+    juce::String subtitle;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FileCard)
 };

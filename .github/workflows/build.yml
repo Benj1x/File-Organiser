@@ -1,0 +1,53 @@
+# Builds the Windows version on GitHub's Windows runners and uploads it as an
+# artifact (Actions tab -> the run -> "FileOrganiser-windows-x64").
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg-cache
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up vcpkg
+        shell: pwsh
+        run: |
+          git clone --depth 1 https://github.com/microsoft/vcpkg $env:VCPKG_ROOT
+          & "$env:VCPKG_ROOT\bootstrap-vcpkg.bat" -disableMetrics
+          New-Item -ItemType Directory -Force $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
+
+      # Reuse built libraries between runs (the first run takes a while).
+      - name: Cache vcpkg packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+          key: vcpkg-windows-${{ hashFiles('vcpkg.json') }}
+          restore-keys: vcpkg-windows-
+
+      - name: Configure
+        run: cmake --preset windows-release
+
+      - name: Build
+        run: cmake --build --preset windows-release --parallel
+
+      - name: Test
+        run: ctest --preset windows-release
+
+      - name: Package
+        run: cmake --install build-windows --config Release --component FileOrganiser --prefix dist/FileOrganiser-windows-x64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FileOrganiser-windows-x64
+          path: dist/FileOrganiser-windows-x64

@@ -1,111 +1,129 @@
-/*
-    DetailsPanelComponent.h
+// SPDX-FileCopyrightText: 2025-2026 Benjamin Høj
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
-    This component implements a file details panel similar to the one shown in the
-    It cotains image preview, file name, action buttons, tags
-    and metadata sections.
+/*
+    TagComponents
+    -------------
+    Small widgets used to show and edit tags in the details panel:
+
+      TagChip           a rounded chip; clicking the chip removes the tag
+      TagInputComponent an inline text field that commits on Return
 */
 
 #pragma once
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "ColoursPalette.h"
-#include "mainExif.h"
 
-class TagComponent : public juce::TextButton
+class TagChip : public juce::Button
 {
 public:
-    TagComponent(const juce::String &tagText, bool addButton = false)
-        : text(tagText), isAddButton(addButton) {}
+    enum class Style { Tag, Add };
 
-    void paint(juce::Graphics &g) override
+    TagChip (const juce::String& tagText, Style s = Style::Tag)
+        : juce::Button (tagText), text (tagText), style (s)
     {
-        const auto bounds = getLocalBounds().toFloat();
-
-        // Draw rounded background
-        if (isAddButton)
-        {
-            g.setColour(ColoursPalette::tagAddColour); // semi‑transparent border for add
-            g.drawRoundedRectangle(bounds.reduced(0.5f), 6.0f, 1.0f);
-        }
-        else
-        {
-            g.setColour(ColoursPalette::tagColour);
-            g.fillRoundedRectangle(bounds, 6.0f);
-        }
-        setTitle(text);
-
-        // Draw text
-        g.setColour(isAddButton ? juce::Colour(0xFFD2C7E6) : juce::Colour(0xFFD2C7E6));
-        g.setFont(13.0f);
-        g.drawFittedText(text, getLocalBounds().reduced(4), juce::Justification::centred, 1);
+        setMouseCursor (juce::MouseCursor::PointingHandCursor);
+        setTooltip (style == Style::Add ? juce::String ("Add a tag") : "Click to remove \"" + text + "\"");
     }
 
-    void resized() override {}
+    const juce::String& getTagText() const { return text; }
 
-private:
-    juce::String text;
-
-    bool isAddButton;
-};
-
-// TagInputComponent: draws a rounded border and allows typing a tag.
-// It calls commitCallback(text) when Return is pressed.
-class TagInputComponent : public juce::Component,
-                          private juce::TextEditor::Listener
-{
-public:
-    TagInputComponent (std::function<void (const juce::String&)> commitCallback)
-        : onCommit (std::move (commitCallback))
-    {
-        addAndMakeVisible (editor);
-        editor.setColour (juce::TextEditor::backgroundColourId, juce::Colour(0u));
-        editor.setColour (juce::TextEditor::outlineColourId, juce::Colour(0u));
-        editor.setColour (juce::TextEditor::textColourId, juce::Colour (0xFFD2C7E6));
-        editor.setMultiLine (false);
-        editor.setReturnKeyStartsNewLine (false);
-        // Don’t let JUCE consume return; we want the return key to trigger the callback
-        editor.setEscapeAndReturnKeysConsumed (false);
-        editor.addListener (this);
-    }
-
-    void paint (juce::Graphics& g) override
-    {
-        auto bounds = getLocalBounds().toFloat();
-        g.setColour (ColoursPalette::tagAddColour);
-        g.drawRoundedRectangle (bounds.reduced (0.5f), 6.0f, 1.0f);
-    }
-
-    void resized() override
-    {
-        editor.setBounds (getLocalBounds().reduced (4, 2));
-    }
+    static juce::Font getChipFont() { return juce::Font (juce::FontOptions (13.0f)); }
 
     int getPreferredWidth() const
     {
-        static const int minimumWidth = 60;
-        auto font   = editor.getFont();
-        auto textW  = font.getStringWidth (editor.getText());
-        return juce::jmax (minimumWidth, textW + 8);
+        const auto label = getLabel();
+        return juce::jmin (220, juce::roundToInt (juce::GlyphArrangement::getStringWidth (getChipFont(), label)) + 20);
+    }
+
+    void paintButton (juce::Graphics& g, bool isMouseOver, bool isDown) override
+    {
+        const auto bounds = getLocalBounds().toFloat().reduced (0.5f);
+
+        if (style == Style::Add)
+        {
+            g.setColour (isMouseOver ? ColoursPalette::tagAddColour.withAlpha (0.5f) : ColoursPalette::tagAddColour);
+            g.drawRoundedRectangle (bounds, 6.0f, 1.0f);
+        }
+        else
+        {
+            auto fill = ColoursPalette::tagColour;
+            if (isDown)           fill = fill.darker (0.2f);
+            else if (isMouseOver) fill = fill.brighter (0.15f);
+            g.setColour (fill);
+            g.fillRoundedRectangle (bounds, 6.0f);
+        }
+
+        g.setColour (ColoursPalette::tagText);
+        g.setFont (getChipFont());
+        g.drawFittedText (getLabel(), getLocalBounds().reduced (8, 0), juce::Justification::centred, 1, 1.0f);
     }
 
 private:
-    // TextEditor::Listener callback for Enter/Esc
-    void textEditorReturnKeyPressed (juce::TextEditor&) override
+    juce::String getLabel() const
     {
-        const auto text = editor.getText().trim();
-        editor.clear();
-        auto commitFn = onCommit;
-        if (commitFn)
-            commitFn (text);
+        // Show a remove cross on tags so it's clear what a click does.
+        return style == Style::Add ? text : text + juce::String::fromUTF8 ("  \xc3\x97");
     }
 
-    void textEditorEscapeKeyPressed (juce::TextEditor&) override
+    juce::String text;
+    Style style;
+};
+
+// An inline editor with a rounded border; calls onCommit(text) on Return and onCommit({}) on Escape / focus loss.
+class TagInputComponent : public juce::Component
+{
+public:
+    explicit TagInputComponent (std::function<void (const juce::String&)> commitCallback)
+        : onCommit (std::move (commitCallback))
     {
-        if (onCommit) onCommit ({});
-        editor.clear();
+        addAndMakeVisible (editor);
+        editor.setColour (juce::TextEditor::backgroundColourId, juce::Colours::transparentBlack);
+        editor.setColour (juce::TextEditor::outlineColourId, juce::Colours::transparentBlack);
+        editor.setColour (juce::TextEditor::focusedOutlineColourId, juce::Colours::transparentBlack);
+        editor.setColour (juce::TextEditor::textColourId, ColoursPalette::tagText);
+        editor.setFont (TagChip::getChipFont());
+        editor.setTextToShowWhenEmpty ("new tag", ColoursPalette::hintText);
+        editor.setMultiLine (false);
+        editor.setIndents (4, 4);
+
+        editor.onReturnKey = [this] { commit (editor.getText().trim()); };
+        editor.onEscapeKey = [this] { commit ({}); };
+        editor.onFocusLost = [this] { commit (editor.getText().trim()); };
+    }
+
+    void focus() { editor.grabKeyboardFocus(); }
+
+    int getPreferredWidth() const { return 140; }
+
+    void paint (juce::Graphics& g) override
+    {
+        g.setColour (ColoursPalette::highlight.withAlpha (0.8f));
+        g.drawRoundedRectangle (getLocalBounds().toFloat().reduced (0.5f), 6.0f, 1.0f);
+    }
+
+    void resized() override { editor.setBounds (getLocalBounds().reduced (4, 1)); }
+
+private:
+    void commit (const juce::String& text)
+    {
+        if (committed)
+            return;
+        committed = true;
+
+        // The callback usually deletes this component, so call it asynchronously
+        // and only while we're still alive.
+        juce::Component::SafePointer<TagInputComponent> safe (this);
+        auto callback = onCommit;
+        juce::MessageManager::callAsync ([safe, callback, text]
+        {
+            if (safe != nullptr && callback)
+                callback (text);
+        });
     }
 
     juce::TextEditor editor;
     std::function<void (const juce::String&)> onCommit;
+    bool committed = false;
 };

@@ -1,166 +1,185 @@
+// SPDX-FileCopyrightText: 2025-2026 Benjamin Høj
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 #include "FileCard.h"
+#include "BinaryData.h"
 #include "ColoursPalette.h"
-#include "mainExif.h"
-#include <memory>
+#include "FileScanner.h"
 
 namespace
 {
-    juce::Image createImageFromSVG (const void* data, int dataSize,
-                                    int width, int height)
+    const juce::Drawable* getFolderIcon()
     {
-        auto svgString = juce::String::fromUTF8 (static_cast<const char*> (data),
-                                                 dataSize);
-
-        std::unique_ptr<juce::XmlElement> svgXml (juce::XmlDocument::parse (svgString));
-        if (svgXml == nullptr)
-            return {};
-
-        std::unique_ptr<juce::Drawable> drawable (juce::Drawable::createFromSVG (*svgXml));
-        if (drawable == nullptr)
-            return {};
-
-        juce::Image image (juce::Image::ARGB, width, height, true);
-        juce::Graphics g (image);
-
-        drawable->drawWithin (g,
-                              image.getBounds().toFloat(),
-                              juce::RectanglePlacement::centred,
-                              1.0f);
-
-        return image;
+        static std::unique_ptr<juce::Drawable> icon = []
+        {
+            auto xml = juce::XmlDocument::parse (juce::String::fromUTF8 (BinaryData::folder_svg, BinaryData::folder_svgSize));
+            return xml != nullptr ? juce::Drawable::createFromSVG (*xml) : nullptr;
+        }();
+        return icon.get();
     }
 
-    juce::Image getFolderIcon()
+    void drawDocumentPlaceholder (juce::Graphics& g, juce::Rectangle<float> area, const juce::String& label, bool isVideo)
     {
-        static juce::Image folderIcon = createImageFromSVG (
-            BinaryData::folder_svg,
-            BinaryData::folder_svgSize,
-            256, 256   
-        );
+        auto page = area.withSizeKeepingCentre (juce::jmin (area.getWidth(), area.getHeight() * 0.78f), area.getHeight());
+        page = page.reduced (page.getWidth() * 0.12f, area.getHeight() * 0.06f);
 
-        return folderIcon;
+        g.setColour (ColoursPalette::searchBoxBackground);
+        g.fillRoundedRectangle (page, 6.0f);
+        g.setColour (ColoursPalette::searchBoxOutline);
+        g.drawRoundedRectangle (page, 6.0f, 1.0f);
+
+        if (isVideo)
+        {
+            const auto c = page.getCentre();
+            const float s = page.getWidth() * 0.18f;
+            juce::Path play;
+            play.addTriangle (c.x - s * 0.8f, c.y - s, c.x - s * 0.8f, c.y + s, c.x + s, c.y);
+            g.setColour (ColoursPalette::highlight);
+            g.fillPath (play);
+        }
+
+        if (label.isNotEmpty())
+        {
+            g.setColour (ColoursPalette::textSecondary);
+            g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+            g.drawFittedText (label.toUpperCase(), page.removeFromBottom (page.getHeight() * 0.3f).toNearestInt(),
+                              juce::Justification::centred, 1);
+        }
     }
 }
 
-
-FileCard::FileCard(juce::String name, juce::String sizeText, juce::String path, juce::String resolution, juce::String createdAt, juce::String lastEdit, Type type, std::optional<juce::Image> image)
-    : juce::Button("FileCard"), filename(std::move(name)), filesize(std::move(sizeText)), filePath(std::move(path)), res(std::move(resolution)), 
-    created(std::move(createdAt)), edited(std::move(lastEdit)), fileType(type), tempThumbnail(std::move(image))
+FileCard::FileCard (FileEntryPtr e)
+    : juce::Button ("FileCard"), entry (std::move (e)), subtitle (entry->getSizeText())
 {
-    setMouseCursor(juce::MouseCursor::PointingHandCursor);
-    setWantsKeyboardFocus(true);
-    setClickingTogglesState(false);
+    setMouseCursor (juce::MouseCursor::PointingHandCursor);
+    setWantsKeyboardFocus (true);
+    setTooltip (entry->getPath());
 
-    if (fileType == Type::Folder)
-    {
-        // Always use the SVG folder icon
-        thumbnail = getFolderIcon();
-    }
-    else {
-        thumbnail = *tempThumbnail;
-    }
-
-    //reusable click handler
     onClick = [this]
     {
-        if (fileType == Type::Folder){
-            if (onFolder) onFolder(filePath);
-        } 
-        else
+        if (entry->kind == FileKind::Folder)
         {
-            if (onOpen) onOpen(filePath, filename, thumbnail, res, created, edited, filesize);
+            if (onEnterFolder) onEnterFolder (entry->file);
+        }
+        else if (onOpenDetails)
+        {
+            onOpenDetails (entry);
         }
     };
 }
+
+void FileCard::setSubtitle (const juce::String& text)
+{
+    subtitle = text;
+    repaint();
+}
+
+void FileCard::mouseDoubleClick (const juce::MouseEvent&)
+{
+    if (entry->kind != FileKind::Folder)
+        FileScanner::openWithDefaultApp (entry->file);
+}
+
+void FileCard::paintPreview (juce::Graphics& g, juce::Rectangle<float> area)
+{
+    if (entry->kind == FileKind::Folder)
+    {
+        if (auto* icon = getFolderIcon())
+            icon->drawWithin (g, area.reduced (area.getWidth() * 0.08f), juce::RectanglePlacement::centred, 1.0f);
+        return;
+    }
+
+    if (entry->thumbnail.isValid())
+    {
+        // Keep the aspect ratio and clip to rounded corners.
+        const auto& img = entry->thumbnail;
+        auto target = juce::RectanglePlacement (juce::RectanglePlacement::centred)
+                          .appliedTo (img.getBounds().toFloat(), area);
+
+        juce::Graphics::ScopedSaveState state (g);
+        juce::Path clip;
+        clip.addRoundedRectangle (target, 6.0f);
+        g.reduceClipRegion (clip);
+        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+        g.drawImage (img, target);
+
+        if (entry->kind == FileKind::Video)
+        {
+            // Small play badge so videos stand out from photos.
+            const auto c = target.getCentre();
+            g.setColour (juce::Colours::black.withAlpha (0.55f));
+            g.fillEllipse (juce::Rectangle<float> (34.0f, 34.0f).withCentre (c));
+            juce::Path play;
+            play.addTriangle (c.x - 5.0f, c.y - 8.0f, c.x - 5.0f, c.y + 8.0f, c.x + 9.0f, c.y);
+            g.setColour (juce::Colours::white);
+            g.fillPath (play);
+        }
+        return;
+    }
+
+    if (entry->kind == FileKind::Image && ! entry->detailsLoaded)
+    {
+        // Still loading: a soft placeholder block.
+        g.setColour (ColoursPalette::searchBoxBackground.withAlpha (0.7f));
+        g.fillRoundedRectangle (area, 6.0f);
+        g.setColour (ColoursPalette::textSecondary.withAlpha (0.6f));
+        g.setFont (juce::FontOptions (12.0f));
+        g.drawText ("Loading...", area, juce::Justification::centred);
+        return;
+    }
+
+    drawDocumentPlaceholder (g, area, entry->getExtension(), entry->kind == FileKind::Video);
+}
+
 void FileCard::paintButton (juce::Graphics& g, bool isMouseOver, bool isDown)
 {
-    auto area   = getLocalBounds().toFloat();
+    auto area = getLocalBounds().toFloat();
     const float corner = 8.0f;
 
-    // --- Card background with hover/press feedback ---
     auto base = ColoursPalette::cardBackground;
-    if (isDown)           base = base.darker  (0.15f);
-    else if (isMouseOver) base = base.brighter(0.06f);
+    if (isDown)
+        base = base.darker (0.15f);
+    else if (isMouseOver)
+        base = base.brighter (0.06f);
 
     g.setColour (base);
     g.fillRoundedRectangle (area, corner);
 
-    // --- Focus ring (keyboard tab) ---
     if (hasKeyboardFocus (true))
     {
         g.setColour (ColoursPalette::highlight.withAlpha (0.6f));
         g.drawRoundedRectangle (area.reduced (1.0f), corner, 2.0f);
     }
 
-    // --- Preview area (≈65% height) ---
-    auto previewArea = area.removeFromTop (area.getHeight() * 0.65f).reduced (6.0f);
+    auto previewArea = area.removeFromTop (area.getHeight() * 0.68f).reduced (8.0f);
+    paintPreview (g, previewArea);
 
-    juce::Colour previewColour;
-    // switch (fileType)
-    // {
-    //     case Type::Image:  previewColour = ColoursPalette::searchBoxBackground; break;
-    //     case Type::Video:  previewColour = ColoursPalette::highlight.withBrightness (0.5f); break;
-    //     case Type::Folder: previewColour = ColoursPalette::highlight.withBrightness (0.35f); break;
-    // }
-
-    //g.setColour (previewColour);
-    //g.fillRoundedRectangle (previewArea, 6.0f);
-    if (fileType == Type::Folder)
+    // Tag count badge in the top-right corner of the preview.
+    if (! entry->tags.isEmpty())
     {
-        g.drawImage(thumbnail, previewArea*0.9, juce::RectanglePlacement::centred);
-    } else{
-        g.drawImage(thumbnail, previewArea);
+        const auto text = juce::String (entry->tags.size()) + (entry->tags.size() == 1 ? " tag" : " tags");
+        juce::Rectangle<float> badge (0, 0, 14.0f + 6.0f * (float) text.length(), 18.0f);
+        badge.setPosition (previewArea.getRight() - badge.getWidth() - 4.0f, previewArea.getY() + 4.0f);
+        g.setColour (ColoursPalette::tagColour.withAlpha (0.92f));
+        g.fillRoundedRectangle (badge, 9.0f);
+        g.setColour (ColoursPalette::textMain);
+        g.setFont (juce::FontOptions (11.0f));
+        g.drawText (text, badge, juce::Justification::centred);
     }
 
-    // --- Icon overlay (video/play triangle or folder shape) ---
-    g.setColour (ColoursPalette::highlight);
-    juce::Path icon;
-
-    // if (fileType == Type::Video)
-    // {
-    //     icon.addTriangle (previewArea.getCentreX() - 8,  previewArea.getCentreY() - 10,
-    //                       previewArea.getCentreX() - 8,  previewArea.getCentreY() + 10,
-    //                       previewArea.getCentreX() + 12, previewArea.getCentreY());
-    // }
-    // else if (fileType == Type::Folder)
-    // {
-    //     auto r = previewArea;
-    //     const float h = r.getHeight() * 0.45f;
-    //     icon.startNewSubPath (r.getX() + 4, r.getY() + h);
-    //     icon.lineTo (r.getX() + 4,             r.getBottom() - 4);
-    //     icon.lineTo (r.getRight() - 4,         r.getBottom() - 4);
-    //     icon.lineTo (r.getRight() - 4,         r.getY() + h);
-    //     icon.lineTo (r.getX() + r.getWidth() * 0.35f, r.getY() + h);
-    //     icon.lineTo (r.getX() + r.getWidth() * 0.25f, r.getY() + 4);
-    //     icon.lineTo (r.getX() + 4,             r.getY() + 4);
-    //     icon.closeSubPath();
-    // }
-
-    if (! icon.isEmpty())
-        g.fillPath (icon);
-
-    // --- Text (filename + size) ---
-    auto textArea = area.reduced (6.0f);
+    auto textArea = area.reduced (8.0f, 2.0f);
     g.setColour (ColoursPalette::textMain);
-    g.setFont (14.0f);
-    g.drawFittedText (filename, textArea.removeFromTop (20).toNearestInt(),
-                      juce::Justification::left, 1);
+    g.setFont (juce::FontOptions (14.0f));
+    g.drawText (entry->name, textArea.removeFromTop (20.0f), juce::Justification::centredLeft, true);
 
     g.setColour (ColoursPalette::textSecondary);
-    g.setFont (12.0f);
-    g.drawFittedText (filesize, textArea.removeFromTop (16).toNearestInt(),
-                      juce::Justification::left, 1);
+    g.setFont (juce::FontOptions (12.0f));
+    g.drawText (subtitle, textArea.removeFromTop (16.0f), juce::Justification::centredLeft, true);
 }
-
-bool FileCard::nameMatchesSearch(const juce::String& query) const{
-    if (query.isEmpty())
-        return true;
-
-    return filename.containsIgnoreCase(query);
-};
 
 bool FileCard::hitTest (int x, int y)
 {
-    juce::Path hit; hit.addRoundedRectangle (getLocalBounds().toFloat(), 8.0f);
+    juce::Path hit;
+    hit.addRoundedRectangle (getLocalBounds().toFloat(), 8.0f);
     return hit.contains ((float) x, (float) y);
 }

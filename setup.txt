@@ -5,11 +5,9 @@ In distrobox:
 sudo dnf -y install \
   gcc-c++ cmake git ninja-build pkgconfig \
   alsa-lib-devel freetype-devel \
-  libcurl-devel \
   libX11-devel libXext-devel libXrandr-devel libXinerama-devel \
   libXcursor-devel libXcomposite-devel mesa-libGL-devel \
-  gtk3-devel webkit2gtk3-devel \
-  libatomic expat-devel inih-devel inih-cpp exiv2-devel lcms2-devel
+  libatomic exiv2-devel lcms2-devel poppler-cpp-devel
 
 sudo dnf install \
   libavformat-free-devel \
@@ -31,8 +29,10 @@ rm -rf build
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build -j"$(nproc)"
 
+Install for the desktop (Bazzite / Fedora Atomic):
+scripts/build-linux.sh
+
 windows:
-cmake -S . -B build_win \
-      -DCMAKE_TOOLCHAIN_FILE=mingw-cmake \
-      -DCMAKE_BUILD_TYPE=Release
-cmake --build build_win
+JUCE 8 can't be built with MinGW or cross-compiled from Linux.
+Build on Windows with Visual Studio + vcpkg (scripts\build-windows.ps1),
+or let GitHub Actions build it (.github/workflows/build.yml). See README.md.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2025-2026 Benjamin Høj
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /*
     ColoursPalette
     ----------------
@@ -23,4 +26,12 @@ namespace ColoursPalette
     static const juce::Colour transparent         = juce::Colour::fromHSV(0.0f, 0.5f, 0.3f, 0.0f); // alpha
     static const juce::Colour tagColour           = juce::Colour(42, 30, 74); //This was supposed to be juce::Colour(41, 29, 74), but juce seems to have an issue?
     static const juce::Colour tagAddColour        = juce::Colour::fromRGBA(210, 199, 230, 64);
+    static const juce::Colour tagText             = juce::Colour (0xFFD2C7E6);
+    static const juce::Colour panelBackground     = juce::Colour (0xFF0E0820);
+    static const juce::Colour panelTitleBar       = toolbarBackground;           // "Details" header, matches the toolbar
+    static const juce::Colour panelMuted          = juce::Colour (0xFFB5ABC9);
+    static const juce::Colour primaryButton       = juce::Colour (0xFF7E5BEF);
+    static const juce::Colour warning             = juce::Colour (0xFFF2B33D); // AI-edited
+    static const juce::Colour danger              = juce::Colour (0xFFFF6B8B); // AI-generated
+    static const juce::Colour ok                  = juce::Colour (0xFF6FD3A0); // no indicators
 }

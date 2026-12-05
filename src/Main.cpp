@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2025-2026 Benjamin Høj
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /*
   ==============================================================================
 
@@ -8,7 +11,10 @@
 
 #include <JuceHeader.h>
 #include "MainComponent.h"
+#include "AppLookAndFeel.h"
+#include "BinaryData.h"
 #include "ColoursPalette.h"
+#include "Metadata.h"
 
 //==============================================================================
 class FileorganiserApplication  : public juce::JUCEApplication
@@ -22,14 +28,25 @@ public:
     bool moreThanOneInstanceAllowed() override             { return false; }
 
     //==============================================================================
-    void initialise (const juce::String&) override
+    void initialise (const juce::String& commandLine) override
     {
-        mainWindow.reset (new MainWindow (getApplicationName()));
+        Metadata::initialise();
+        juce::LookAndFeel::setDefaultLookAndFeel (&lookAndFeel);
+
+        // Optional first argument: the folder to open.
+        juce::File startDir;
+        const auto args = getCommandLineParameterArray();
+        if (! args.isEmpty() && juce::File::isAbsolutePath (args[0]))
+            startDir = juce::File (args[0]);
+        juce::ignoreUnused (commandLine);
+
+        mainWindow.reset (new MainWindow (getApplicationName(), startDir));
     }
 
     void shutdown() override
     {
         mainWindow = nullptr;
+        juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
     }
 
     void systemRequestedQuit() override
@@ -45,19 +62,18 @@ public:
     class MainWindow    : public juce::DocumentWindow
     {
     public:
-        MainWindow (juce::String name)
+        MainWindow (juce::String name, const juce::File& startDir)
             : DocumentWindow (name,
                               ColoursPalette::background,
                               DocumentWindow::allButtons)
         {
-            juce::Desktop::getInstance().getDefaultLookAndFeel()
-            .setColour (juce::ResizableWindow::backgroundColourId,
-                        ColoursPalette::background);
             setUsingNativeTitleBar (true);
-            setContentOwned (new MainComponent(), true);
+            setIcon (juce::ImageCache::getFromMemory (BinaryData::icon256_png, BinaryData::icon256_pngSize));
+            setContentOwned (new MainComponent (startDir), true);
             
             setResizable (true, true);
-            centreWithSize (750, 550);
+            setResizeLimits (640, 420, 10000, 10000);
+            centreWithSize (1100, 720);
 
             setVisible (true);
         }
@@ -82,6 +98,7 @@ public:
     };
 
 private:
+    AppLookAndFeel lookAndFeel; // declared first so it outlives the window
     std::unique_ptr<MainWindow> mainWindow;
 };
 
