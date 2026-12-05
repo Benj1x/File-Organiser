@@ -312,6 +312,9 @@ public:
         auto dir = juce::File::createTempFile ("fo-thumb-tests");
         dir.createDirectory();
 
+       #if JUCE_LINUX || JUCE_BSD
+        // The freedesktop thumbnail cache only exists on Linux/BSD, and the
+        // POSIX paths below would be rewritten as C:\tmp\... on Windows.
         beginTest ("Cache key uses Qt/GLib style URI escaping");
         {
             auto f = juce::File (juce::String::fromUTF8 ("/tmp/a b/\xc3\xa6 (1).png"));
@@ -319,7 +322,6 @@ public:
                           juce::MD5 (juce::String ("file:///tmp/a%20b/%C3%A6%20(1).png").toUTF8()).toHexString() + ".png");
         }
 
-       #if JUCE_LINUX
         beginTest ("System cache hit, stale entries ignored");
         {
             auto doc = dir.getChildFile ("report.odt");
@@ -403,6 +405,9 @@ public:
 
     void runTest() override
     {
+       #if JUCE_LINUX || JUCE_BSD
+        // Mount-table parsing is Linux/BSD only; on Windows juce::File would
+        // turn these POSIX paths into C:\var\mnt\... and the summary can't match.
         // Shaped like a Fedora Atomic host seen from inside a distrobox container.
         const juce::String mounts =
             "overlay / overlay rw 0 0\n"
@@ -440,6 +445,7 @@ public:
         expectEquals (summary.joinIntoString (" | "),
                       juce::String ("Root=/ | 990=/var/mnt/990 | Dev=/var/mnt/Dev | Drev3=/var/mnt/Drev3 | "
                                     "server:/share=/mnt/nas | USB Stick=/run/media/me/USB Stick"));
+       #endif
     }
 };
 
@@ -459,9 +465,16 @@ int main()
     tests.addArray (juce::UnitTest::getTestsInCategory ("Metadata"));
     runner.runTests (tests);
 
+    // JUCE logs to the debugger on Windows, so print failures to stdout for CI logs.
     int failures = 0;
     for (int i = 0; i < runner.getNumResults(); ++i)
-        failures += runner.getResult (i)->failures;
+    {
+        auto* result = runner.getResult (i);
+        failures += result->failures;
+        if (result->failures > 0)
+            for (auto& message : result->messages)
+                std::cout << result->unitTestName << " / " << result->subcategoryName << ": " << message << std::endl;
+    }
 
     std::cout << (failures == 0 ? "All tests passed" : juce::String (failures) + " test failure(s)") << std::endl;
     return failures == 0 ? 0 : 1;
