@@ -15,6 +15,7 @@ extern "C"
  #include <libavcodec/avcodec.h>
  #include <libavformat/avformat.h>
  #include <libavutil/display.h>
+ #include <libavutil/imgutils.h>
  #include <libswscale/swscale.h>
 }
 #endif
@@ -179,16 +180,32 @@ namespace
         if (sws == nullptr)
             return {};
 
+        // swscale's SIMD paths write whole blocks of pixels and can run past the
+        // end of each row (e.g. a 460 px wide video), so never let it write into
+        // JUCE's tightly-packed bitmap directly: convert into a padded FFmpeg
+        // buffer first, then copy the visible pixels across.
+        uint8_t* dst[4] = {};
+        int dstStride[4] = {};
+        if (av_image_alloc (dst, dstStride, w, h, AV_PIX_FMT_BGRA, 64) < 0)
+        {
+            sws_freeContext (sws);
+            return {};
+        }
+
+        const int scaledRows = sws_scale (sws, frame->data, frame->linesize, 0, frame->height, dst, dstStride);
+        sws_freeContext (sws);
+
+        if (scaledRows > 0)
         {
             // JUCE ARGB images are stored as BGRA bytes on little-endian machines.
             juce::Image::BitmapData bitmap (image, juce::Image::BitmapData::writeOnly);
-            uint8_t* dst[4] = { bitmap.data, nullptr, nullptr, nullptr };
-            int dstStride[4] = { bitmap.lineStride, 0, 0, 0 };
-            sws_scale (sws, frame->data, frame->linesize, 0, frame->height, dst, dstStride);
+            const auto rowBytes = (size_t) w * 4;
+            for (int y = 0; y < juce::jmin (h, scaledRows); ++y)
+                std::memcpy (bitmap.getLinePointer (y), dst[0] + (size_t) y * (size_t) dstStride[0], rowBytes);
         }
 
-        sws_freeContext (sws);
-        return image;
+        av_freep (&dst[0]);
+        return scaledRows > 0 ? image : juce::Image();
     }
 
     void initialiseFFmpegLogging()
