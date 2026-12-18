@@ -66,6 +66,59 @@ public:
         setColour (juce::AlertWindow::outlineColourId, searchBoxOutline);
     }
 
+    //==============================================================================
+    // Window title bar (the app draws its own instead of the OS one, see Main.cpp)
+
+    void drawDocumentWindowTitleBar (juce::DocumentWindow& window, juce::Graphics& g,
+                                     int w, int h, int titleSpaceX, int titleSpaceW,
+                                     const juce::Image* icon, bool) override
+    {
+        using namespace ColoursPalette;
+        const auto alpha = window.isActiveWindow() ? 1.0f : 0.6f;
+
+        g.fillAll (titleBar);
+
+        auto area = juce::Rectangle<int> (titleSpaceX, 0, titleSpaceW, h).withTrimmedLeft (10);
+
+        if (icon != nullptr)
+        {
+            g.setOpacity (alpha);
+            g.drawImageWithin (*icon, area.getX(), (h - 18) / 2, 18, 18, juce::RectanglePlacement::centred);
+            area.removeFromLeft (28);
+        }
+
+        g.setColour (juce::Colours::white.withAlpha (alpha));
+        g.setFont (juce::Font (juce::FontOptions (14.0f, juce::Font::bold)));
+        g.drawText (window.getName(), area, juce::Justification::centredLeft, true);
+    }
+
+    juce::Button* createDocumentWindowButton (int buttonType) override
+    {
+        return new TitleBarButton (buttonType);
+    }
+
+    void positionDocumentWindowButtons (juce::DocumentWindow&, int x, int y, int w, int h,
+                                        juce::Button* minimise, juce::Button* maximise,
+                                        juce::Button* close, bool) override
+    {
+        const int buttonW = 46;
+        auto right = x + w;
+
+        for (auto* b : { close, maximise, minimise })
+            if (b != nullptr)
+            {
+                right -= buttonW;
+                b->setBounds (right, y, buttonW, h);
+            }
+    }
+
+    void drawResizableWindowBorder (juce::Graphics& g, int w, int h,
+                                    const juce::BorderSize<int>&, juce::ResizableWindow&) override
+    {
+        g.setColour (ColoursPalette::searchBoxOutline);
+        g.drawRect (0, 0, w, h, 1);
+    }
+
     juce::Font getPopupMenuFont() override { return juce::Font (juce::FontOptions (14.0f)); }
 
     void drawPopupMenuBackground (juce::Graphics& g, int width, int height) override
@@ -74,4 +127,60 @@ public:
         g.setColour (ColoursPalette::searchBoxOutline);
         g.drawRect (0, 0, width, height, 1);
     }
+
+private:
+    // Flat minimise / maximise / close button with a thin line glyph.
+    class TitleBarButton : public juce::Button
+    {
+    public:
+        explicit TitleBarButton (int buttonType)
+            : juce::Button ({}), type (buttonType)
+        {
+            setMouseCursor (juce::MouseCursor::PointingHandCursor);
+        }
+
+        void paintButton (juce::Graphics& g, bool isHighlighted, bool isDown) override
+        {
+            using namespace ColoursPalette;
+            const bool isClose = type == juce::DocumentWindow::closeButton;
+
+            if (isHighlighted || isDown)
+                g.fillAll (isClose ? danger.withAlpha (isDown ? 0.75f : 0.95f)
+                                   : juce::Colours::white.withAlpha (isDown ? 0.25f : 0.15f));
+
+            g.setColour (juce::Colours::white);
+
+            const auto c = getLocalBounds().toFloat().getCentre();
+            const float r = 5.0f;
+            juce::Path p;
+
+            if (isClose)
+            {
+                p.startNewSubPath (c.x - r, c.y - r); p.lineTo (c.x + r, c.y + r);
+                p.startNewSubPath (c.x + r, c.y - r); p.lineTo (c.x - r, c.y + r);
+            }
+            else if (type == juce::DocumentWindow::maximiseButton)
+            {
+                if (getToggleState()) // maximised: two overlapping squares = "restore"
+                {
+                    p.addRectangle (c.x - r, c.y - r + 2.0f, 2.0f * r - 2.0f, 2.0f * r - 2.0f);
+                    p.startNewSubPath (c.x - r + 2.0f, c.y - r + 2.0f); p.lineTo (c.x - r + 2.0f, c.y - r);
+                    p.lineTo (c.x + r, c.y - r); p.lineTo (c.x + r, c.y + r - 2.0f); p.lineTo (c.x + r - 2.0f, c.y + r - 2.0f);
+                }
+                else
+                {
+                    p.addRectangle (c.x - r, c.y - r, 2.0f * r, 2.0f * r);
+                }
+            }
+            else
+            {
+                p.startNewSubPath (c.x - r, c.y); p.lineTo (c.x + r, c.y);
+            }
+
+            g.strokePath (p, juce::PathStrokeType (1.2f));
+        }
+
+    private:
+        int type;
+    };
 };

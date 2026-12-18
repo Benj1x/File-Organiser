@@ -67,11 +67,12 @@ public:
                               ColoursPalette::background,
                               DocumentWindow::allButtons)
         {
-            setUsingNativeTitleBar (true);
+            setUsingNativeTitleBar (false); // custom title bar, drawn by AppLookAndFeel
+            setTitleBarHeight (36);
             setIcon (juce::ImageCache::getFromMemory (BinaryData::icon256_png, BinaryData::icon256_pngSize));
             setContentOwned (new MainComponent (startDir), true);
             
-            setResizable (true, true);
+            setResizable (true, false); // drag any edge to resize
             setResizeLimits (640, 420, 10000, 10000);
             centreWithSize (1100, 720);
 
