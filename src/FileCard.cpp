@@ -74,6 +74,21 @@ void FileCard::setSubtitle (const juce::String& text)
     repaint();
 }
 
+void FileCard::mouseDown (const juce::MouseEvent& e)
+{
+    // A right click shows the context menu instead of clicking the card.
+    if (! e.mods.isPopupMenu())
+        juce::Button::mouseDown (e);
+    else if (onContextMenu)
+        onContextMenu (*this);
+}
+
+void FileCard::mouseUp (const juce::MouseEvent& e)
+{
+    if (! e.mods.isPopupMenu())
+        juce::Button::mouseUp (e);
+}
+
 void FileCard::mouseDoubleClick (const juce::MouseEvent&)
 {
     if (entry->kind != FileKind::Folder)

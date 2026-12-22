@@ -5,6 +5,7 @@
 #include "ColoursPalette.h"
 #include "FileScanner.h"
 #include "TagComponents.h"
+#include "TagMenu.h"
 
 //==============================================================================
 /** "Key        value" row; the full value is available as a tooltip. */
@@ -81,6 +82,7 @@ public:
         addChildComponent (noTagsLabel);
 
         addAndMakeVisible (addChip);
+        addAndMakeVisible (existingChip);
 
         for (auto* row : allRows())
             addAndMakeVisible (row);
@@ -150,6 +152,9 @@ public:
 
             if (addChip.isVisible())
                 place (addChip, addChip.getPreferredWidth());
+
+            if (existingChip.isVisible())
+                place (existingChip, existingChip.getPreferredWidth());
 
             if (noTagsLabel.isVisible())
                 place (noTagsLabel, area.getRight() - x);
@@ -232,6 +237,7 @@ public:
 
     juce::OwnedArray<TagChip> chips;
     TagChip addChip { "+ Add", TagChip::Style::Add };
+    TagChip existingChip { "+ Existing", TagChip::Style::Add };
     std::unique_ptr<TagInputComponent> tagInput;
     juce::Label statusLabel, noTagsLabel { {}, "No tags" };
 
@@ -255,6 +261,20 @@ DetailsPanel::DetailsPanel() : content (std::make_unique<Content>())
     content->openButton.onClick = [this] { if (entry) FileScanner::openWithDefaultApp (entry->file); };
     content->revealButton.onClick = [this] { if (entry) FileScanner::revealInFileManager (entry->file); };
     content->addChip.onClick = [this] { beginAddTag(); };
+    content->existingChip.setTooltip ("Add tags already used on other files");
+    content->existingChip.onClick = [this]
+    {
+        if (entry == nullptr)
+            return;
+
+        TagMenu::show (content->existingChip, entry, getKnownTags ? getKnownTags() : juce::StringArray(), [this]
+        {
+            showStatus ({});
+            refreshTags();
+            if (onTagsChanged)
+                onTagsChanged (entry);
+        });
+    };
 }
 
 DetailsPanel::~DetailsPanel() = default;
@@ -377,11 +397,18 @@ void DetailsPanel::setTags (const juce::StringArray& tags)
         c.addAndMakeVisible (chip);
     }
 
-    c.addChip.setVisible (canEditTags);
+    c.addChip.setVisible (canEditTags && c.tagInput == nullptr);
+    c.existingChip.setVisible (canEditTags);
     c.noTagsLabel.setVisible (tags.isEmpty() && ! canEditTags);
     c.noTagsLabel.setText (entry != nullptr && entry->kind == FileKind::Image ? "No tags" : "This file type can't hold tags",
                            juce::dontSendNotification);
     resized();
+}
+
+void DetailsPanel::refreshTags()
+{
+    if (entry != nullptr)
+        setTags (entry->tags);
 }
 
 void DetailsPanel::showStatus (const juce::String& message)
@@ -429,7 +456,6 @@ void DetailsPanel::finishAddTag (const juce::String& tag)
 {
     auto& c = *content;
     c.tagInput.reset();
-    c.addChip.setVisible (canEditTags);
 
     if (tag.isNotEmpty() && entry != nullptr)
     {

@@ -5,6 +5,7 @@
 #include "ColoursPalette.h"
 #include "Metadata.h"
 #include "TagManager.h"
+#include "TagMenu.h"
 
 //==============================================================================
 /** The scrollable grid content; draws a centred message when it has nothing to show. */
@@ -70,11 +71,8 @@ MainComponent::MainComponent (const juce::File& startDir) : filesContainer (std:
 
     auto panel = std::make_unique<DetailsPanel>();
     details = panel.get();
-    details->onTagsChanged = [this] (const FileEntryPtr& entry)
-    {
-        if (auto it = cardForEntry.find (entry.get()); it != cardForEntry.end())
-            it->second->repaint();
-    };
+    details->onTagsChanged = [this] (const FileEntryPtr& entry) { entryTagsChanged (entry); };
+    details->getKnownTags = [this] { return knownTags; };
     detailsSidePanel.setContent (panel.release(), true);
     detailsSidePanel.setLookAndFeel (&sidePanelLookAndFeel);
     addAndMakeVisible (detailsSidePanel);
@@ -202,9 +200,7 @@ void MainComponent::applyDetails (const FileEntryPtr& entry, FileScanner::Detail
     entry->resolution = d.resolution;
     entry->tags = d.tags;
     entry->detailsLoaded = true;
-
-    if (auto it = cardForEntry.find (entry.get()); it != cardForEntry.end())
-        it->second->repaint();
+    entryTagsChanged (entry);
 
     if (details->getEntry() == entry && detailsSidePanel.isPanelShowing())
         details->showEntry (entry); // now with a thumbnail
@@ -385,6 +381,7 @@ void MainComponent::rebuildCards()
         auto* card = cards.add (new FileCard (entry));
         card->onEnterFolder = [this] (const juce::File& dir) { requestNavigate (dir); };
         card->onOpenDetails = [this] (const FileEntryPtr& e) { openDetails (e); };
+        card->onContextMenu = [this] (FileCard& c) { showCardTagMenu (c); };
 
         if (showingSearchResults)
         {
@@ -460,6 +457,41 @@ void MainComponent::openDetails (const FileEntryPtr& entry)
     detailsSidePanel.showOrHide (true);
 }
 
+void MainComponent::entryTagsChanged (const FileEntryPtr& entry)
+{
+    for (auto& tag : entry->tags)
+        knownTags.addIfNotAlreadyThere (tag, true);
+
+    if (auto it = cardForEntry.find (entry.get()); it != cardForEntry.end())
+        it->second->repaint();
+}
+
+void MainComponent::showCardTagMenu (FileCard& card)
+{
+    const auto entry = card.getEntry();
+    if (entry->kind != FileKind::Image) // only images carry tags
+        return;
+
+    juce::Component::SafePointer<MainComponent> safe (this);
+
+    TagMenu::show (card, entry, knownTags,
+                   [safe, entry]
+                   {
+                       if (safe == nullptr)
+                           return;
+                       safe->entryTagsChanged (entry);
+                       if (safe->details->getEntry() == entry)
+                           safe->details->refreshTags();
+                   },
+                   [safe, entry]
+                   {
+                       if (safe == nullptr)
+                           return;
+                       safe->openDetails (entry);
+                       safe->details->beginAddTag();
+                   });
+}
+
 void MainComponent::openTagManager()
 {
     juce::Component::SafePointer<MainComponent> safe (this);
@@ -478,6 +510,7 @@ void MainComponent::openTagManager()
     {
         if (safe == nullptr)
             return;
+        safe->knownTags.clear(); // renamed/removed tags are gathered again as files reload
         safe->reloadDirectory();
         if (safe->showingSearchResults)
         {

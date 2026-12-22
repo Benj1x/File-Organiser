@@ -62,6 +62,10 @@ private:
     void updateStatusMessage();
 
     void openDetails (const FileEntryPtr& entry);
+    void showCardTagMenu (FileCard& card);
+
+    /** Records tags for the "existing tags" menus and repaints the entry's card. */
+    void entryTagsChanged (const FileEntryPtr& entry);
     void openTagManager();
 
     static constexpr int sidebarWidth = 190;
@@ -70,6 +74,9 @@ private:
 
     juce::File currentDirectory;
     SortMode sortMode = SortMode::Name;
+
+    // Every tag seen this session; offered by the "existing tags" menus.
+    juce::StringArray knownTags;
 
     // Directory listing
     std::vector<FileEntryPtr> directoryEntries;

@@ -110,6 +110,8 @@ target_sources(FileOrganiser PRIVATE
     src/TagComponents.h
     src/TagManager.cpp
     src/TagManager.h
+    src/TagMenu.cpp
+    src/TagMenu.h
     src/TopToolbar.cpp
     src/TopToolbar.h
 )
